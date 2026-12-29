@@ -15,6 +15,7 @@ export class KeyAnimator {
       this.byKey.get(n.midi).push(n);
     }
     this.pedals = song.pedals;
+    this.update(null); // kuy almashganda hamma klavish va pedal dam holatiga
   }
 
   keyAngle(midi, t, fromTime) {

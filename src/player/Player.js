@@ -16,7 +16,9 @@ export class Player extends EventTarget {
     this.setSong(song);
   }
 
+  /** Kuyni almashtirish: chalinayotgan bo'lsa darhol to'xtaydi (osilgan nota yo'q), vaqt 0:00 ga qaytadi */
   setSong(song) {
+    if (this.playing) this._stopAudio();
     this.song = song;
     const ev = [];
     for (const n of song.notes) {
@@ -26,6 +28,11 @@ export class Player extends EventTarget {
     for (const p of song.pedals) ev.push({ type: 'pedal', time: p.time, value: p.value });
     ev.sort((a, b) => a.time - b.time || ORDER[a.type] - ORDER[b.type]);
     this.events = ev;
+    this.offset = 0;
+    this.fromTime = 0;
+    this.cursor = 0;
+    this.dispatchEvent(new Event('songchange'));
+    this._emit();
   }
 
   get duration() {

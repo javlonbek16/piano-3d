@@ -45,3 +45,29 @@ test('pauza offset audio soatidan olinadi: latency oralig`idagi nota resume`da q
   assert.equal(count(62), 1, '0.97 dagi nota ikki marta chalindi');
   assert.equal(count(64), 2, 'pauzada o`chirilgan (gate) 1.2 dagi nota resume`da qayta chalinishi kerak');
 });
+
+test('setSong chalish vaqtida: eski kuy darhol to`xtaydi, vaqt 0:00, keyingi play yangi kuydan', async () => {
+  const p = new Player(song);
+  const e = (p.engine = fakeEngine());
+  let offs = 0;
+  e.allOff = () => offs++;
+  const events = [];
+  p.addEventListener('songchange', () => events.push('song'));
+  await p.play();
+  e.context.currentTime = 11.0;
+  p._tick();
+  const other = { title: 'b', duration: 2, notes: [{ midi: 70, time: 0, dur: 0.5, vel: 0.7 }], pedals: [] };
+  p.setSong(other);
+  assert.equal(p.playing, false);
+  assert.equal(offs, 1, 'allOff chaqirilmadi — nota osilib qolishi mumkin');
+  assert.equal(p.offset, 0);
+  assert.equal(p.fromTime, 0);
+  assert.equal(p.getTime(), 0);
+  assert.equal(p.duration, 2);
+  assert.deepEqual(events, ['song']);
+  const before = e.ons.length;
+  await p.play();
+  p._tick();
+  p.pause();
+  assert.deepEqual(e.ons.slice(before).map((o) => o.midi), [70]);
+});

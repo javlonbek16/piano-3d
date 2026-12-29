@@ -1,4 +1,5 @@
 // Song: { title, duration, notes: [{midi, time, dur, vel}], pedals: [{time, value}] } — vaqt soniyada.
+import { SongError, hasMidiHeader } from './midiFile.js';
 
 const LO = 21;
 const HI = 108;
@@ -29,27 +30,49 @@ const normalize = (song) => {
   return { title: song.title ?? 'Untitled', notes, pedals, duration: Math.max(song.duration ?? 0, end) };
 };
 
-/** MIDI fayl (ArrayBuffer) → Song. CC64 (sustain) pedals'ga o'tadi. */
+/** MIDI fayl (ArrayBuffer) → Song. CC64 (sustain) pedals'ga o'tadi. Xato bo'lsa SongError (header | parse | notes). */
 export async function songFromMidi(buffer, title) {
+  if (!hasMidiHeader(buffer)) throw new SongError('header');
   // @tonejs/midi faqat MIDI fayl kerak bo'lganda yuklanadi (CJS paket: named yoki default eksport)
   const mod = await import('@tonejs/midi');
   const Midi = mod.Midi ?? mod.default.Midi;
-  const midi = new Midi(buffer);
   const notes = [];
   const pedals = [];
-  for (const track of midi.tracks) {
-    for (const n of track.notes) notes.push({ midi: n.midi, time: n.time, dur: n.duration, vel: n.velocity });
-    for (const cc of track.controlChanges[64] ?? []) pedals.push({ time: cc.time, value: Math.round(cc.value * 127) });
+  let midi;
+  try {
+    midi = new Midi(buffer);
+    for (const track of midi.tracks) {
+      if (track.channel === 9) continue; // 10-kanal — zarbli cholg'u, pianinoda chalinmaydi (TZ F3)
+      for (const n of track.notes) notes.push({ midi: n.midi, time: n.time, dur: n.duration, vel: n.velocity });
+      for (const cc of track.controlChanges[64] ?? []) pedals.push({ time: cc.time, value: Math.round(cc.value * 127) });
+    }
+  } catch (err) {
+    console.warn(`[song] MIDI o'qilmadi: ${err.message}`);
+    throw new SongError('parse');
   }
-  return normalize({ title: title ?? midi.name, notes, pedals, duration: midi.duration });
+  const song = normalize({ title: title ?? midi.name, notes, pedals, duration: midi.duration });
+  if (!song.notes.length) throw new SongError('notes');
+  return song;
 }
 
-/** Song obyekti yoki lokal URL (.json | .mid) → Song */
-export async function loadSong(src) {
+/** Song obyekti yoki lokal URL (.json | .mid) → Song. Yo'q .mid fayl — SongError('missing') */
+export async function loadSong(src, title) {
   if (typeof src !== 'string') return normalize(src);
+  if (/\.midi?$/i.test(src)) {
+    let buffer = null;
+    try {
+      const res = await fetch(src);
+      if (res.ok) buffer = await res.arrayBuffer();
+    } catch {
+      buffer = null;
+    }
+    // Vite dev server yo'q faylga index.html (200) qaytaradi — MThd bo'lmasa fayl yo'q deb hisoblanadi
+    if (!hasMidiHeader(buffer)) throw new SongError('missing', src);
+    return songFromMidi(buffer, title);
+  }
   const res = await fetch(src);
   if (!res.ok) throw new Error(`Song yuklanmadi: ${src} (${res.status})`);
-  return /\.midi?$/i.test(src) ? songFromMidi(await res.arrayBuffer()) : normalize(await res.json());
+  return normalize(await res.json());
 }
 
 /** t vaqtdagi CC64 qiymati (0–127) */
