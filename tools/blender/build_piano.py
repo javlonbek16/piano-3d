@@ -308,7 +308,7 @@ def rim_profile(i):
     zb, t, r, c = RIM_BOT, RIM_T, 0.008, 0.0
     if i in (0, NP - 1):   # old uchlarda faska
         c = 0.004
-    return [(c, zb + c), (c, zt - r), (0.3 * r + c, zt - 0.3 * r - c), (r + c, zt - c),
+    return [(r + c, zb + c), (0.3 * r + c, zb + 0.3 * r + c), (c, zb + r), (c, zt - r), (0.3 * r + c, zt - 0.3 * r - c), (r + c, zt - c),
             (t - r - c, zt - c), (t - 0.3 * r - c, zt - 0.3 * r - c), (t - c, zt - r), (t - c, zb + c)]
 
 
@@ -326,10 +326,11 @@ def inner_loop(ymin):
 emit(prism([offset(PATH, 0.02)], RIM_BOT, RIM_BOT + 0.025), 'satin')
 emit(box(-XI, XI, FRONT + 0.004, 0.0, RIM_BOT + 0.02, -W_H - 0.002), 'satin')     # keybed
 emit(box(-XI, XI, 0.03, 0.212, RIM_BOT + 0.02, 0.07), 'satin')                    # mexanika qopqog'i
-emit(box(-XI, XI, FRONT - 0.003, -W_L - 0.003, RIM_BOT, -0.012, 0.004), 'lacquer')  # key slip
+emit(box(-XI, XI, FRONT - 0.003, -W_L - 0.003, RIM_BOT, -0.012, 0.007, 3), 'lacquer')  # key slip
+emit(box(-HW + 0.002, HW - 0.002, FRONT - 0.007, FRONT + 0.004, RIM_BOT - 0.004, RIM_BOT + 0.022, 0.005, 3), 'lacquer')  # pastki old profil
 for s in (-1, 1):   # yon bloklar (cheek)
     x0, x1 = sorted((s * (KB_HALF + 0.0012), s * XI))
-    emit(box(x0, x1, -W_L - 0.003, 0.003, RIM_BOT + 0.02, 0.035, 0.004), 'lacquer')
+    emit(box(x0, x1, -W_L - 0.003, 0.003, RIM_BOT + 0.02, 0.035, 0.008, 3), 'lacquer')
 emit(box(-XI, XI, 0.0025, 0.030, -0.006, RIM_TOP - 0.002, 0.004), 'lacquer')      # fallboard
 emit(box(-KB_HALF, KB_HALF, 0.0, 0.0022, -0.002, 0.0135), 'felt')                  # klavish ortidagi kigiz
 
@@ -478,8 +479,8 @@ for n in STRUT_NOTES:   # cho'yan rama tirgaklari (torlar ustidan)
 # ---------- qopqoq (alohida node, origin = oshiq-moshiq o'qi) ----------
 LID_OUT = offset(PATH, -0.006)
 lid_loop = [(-HW - 0.006, 0.45)] + [p for p in LID_OUT if p[1] > 0.46] + [(HW + 0.006, 0.45)]
-lid_bm = bevel(prism([[(x + HW, y) for x, y in lid_loop]], 0.0, LID_T), 0.004, 2)
-flap = box(0.0, 2 * HW + 0.006, 0.452, 0.90, LID_T + 0.0005, 2 * LID_T + 0.0005, 0.004)
+lid_bm = bevel(prism([[(x + HW, y) for x, y in lid_loop]], 0.0, LID_T), 0.008, 3)
+flap = box(0.0, 2 * HW + 0.006, 0.452, 0.90, LID_T + 0.0005, 2 * LID_T + 0.0005, 0.008, 3)
 tmp = bpy.data.meshes.new('tmp')
 flap.to_mesh(tmp)
 flap.free()
@@ -489,8 +490,11 @@ HINGE = Vector((-HW, 0.0, RIM_TOP + 0.002))
 lid = make_obj('lid', to_mesh(lid_bm, 'lid', MATS['lacquer']), MATS['lacquer'], HINGE)
 lid.rotation_euler = (0.0, -LID_ANGLE, 0.0)
 
-for y in (0.75, 1.35, 1.95):   # oshiq-moshiqlar
-    cyl((-HW - 0.004, y - 0.04, RIM_TOP + 0.002), (-HW - 0.004, y + 0.04, RIM_TOP + 0.002), 0.006, 10, bm=brass_bm)
+for y in (0.75, 1.35, 1.95):   # oshiq-moshiqlar: 3 bo'g'imli o'q + korpusdagi plastina
+    for k in (-1, 0, 1):
+        cyl((-HW - 0.005, y + k * 0.027 - 0.0125, RIM_TOP + 0.002), (-HW - 0.005, y + k * 0.027 + 0.0125, RIM_TOP + 0.002),
+            0.006 if k == 0 else 0.0052, 10, bm=brass_bm)
+    emit(box(-HW - 0.0025, -HW + 0.0005, y - 0.04, y + 0.04, RIM_TOP - 0.042, RIM_TOP - 0.006, 0.0008, 1), 'brass')
 # qopqoq tirgagi
 d_prop = 1.30
 top = HINGE + Vector((d_prop * cos(LID_ANGLE), 0.80, d_prop * sin(LID_ANGLE)))
@@ -501,14 +505,18 @@ emit(box(0.59, 0.70, 0.77, 0.83, RIM_TOP - 0.05, RIM_TOP - 0.03, 0.003), 'lacque
 
 # ---------- nota tokchasi ----------
 for y0, y1 in ((0.034, 0.07), (0.165, 0.20)):
-    emit(box(-XI, XI, y0, y1, RIM_TOP - 0.02, RIM_TOP, 0.003), 'lacquer')
-emit(box(-0.47, 0.47, 0.034, 0.20, RIM_TOP, RIM_TOP + 0.014, 0.003), 'lacquer')
-emit(box(-0.40, 0.40, 0.062, 0.10, RIM_TOP + 0.014, RIM_TOP + 0.024, 0.003), 'lacquer')
-emit(box(-0.40, 0.40, 0.062, 0.068, RIM_TOP + 0.024, RIM_TOP + 0.034, 0.002), 'lacquer')
-dw, dh, dr = 0.42, 0.27, 0.03
-corner = lambda cx, cz, a0: [(cx + dr * cos(a0 + k * pi / 12), cz + dr * sin(a0 + k * pi / 12)) for k in range(7)]
-desk_loop = [(-dw, 0.0), (dw, 0.0)] + corner(dw - dr, dh - dr, 0.0) + corner(-dw + dr, dh - dr, pi / 2)
-desk_bm = bevel(prism([desk_loop], 0.0, 0.012), 0.003, 2)
+    emit(box(-XI, XI, y0, y1, RIM_TOP - 0.02, RIM_TOP, 0.004, 3), 'lacquer')
+emit(box(-0.47, 0.47, 0.034, 0.20, RIM_TOP, RIM_TOP + 0.014, 0.005, 3), 'lacquer')
+emit(box(-0.41, 0.41, 0.058, 0.10, RIM_TOP + 0.014, RIM_TOP + 0.026, 0.004, 3), 'lacquer')    # tokcha
+emit(box(-0.41, 0.41, 0.058, 0.066, RIM_TOP + 0.024, RIM_TOP + 0.038, 0.0025, 2), 'lacquer')  # labi
+emit(bar((0.0, 0.167, RIM_TOP + 0.166), (0.0, 0.192, RIM_TOP + 0.016), 0.03, 0.008, 0.002), 'lacquer')  # orqa tirgak
+for s_ in (-1, 1):
+    cyl((s_ * 0.30 - 0.025, 0.113, RIM_TOP + 0.016), (s_ * 0.30 + 0.025, 0.113, RIM_TOP + 0.016), 0.005, 10, bm=brass_bm)
+dw, dh, dr = 0.42, 0.25, 0.035
+arc = [(dw - dr + dr * cos(k * pi / 12), dh - dr + dr * sin(k * pi / 12)) for k in range(7)]
+arch = [(x, dh + 0.03 * (1 - (x / (dw - dr)) ** 2)) for x in ((dw - dr) * (1 - 2 * k / 20) for k in range(1, 20))]
+desk_loop = [(-dw, 0.0), (dw, 0.0)] + arc + arch + [(-x, z) for x, z in reversed(arc)]
+desk_bm = bevel(prism([desk_loop], 0.0, 0.014), 0.005, 3, 40)
 bmesh.ops.transform(desk_bm, matrix=Matrix.Rotation(radians(90), 4, 'X'), verts=desk_bm.verts[:])  # XY -> XZ
 desk = make_obj('music_desk', to_mesh(desk_bm, 'music_desk', MATS['lacquer']), MATS['lacquer'],
                 (0.0, 0.112, RIM_TOP + 0.014))
@@ -541,14 +549,27 @@ leg(-0.33, 2.26)
 
 # ---------- lira va pedallar ----------
 LY, PZ = 0.10, FLOOR + 0.07
-emit(box(-0.135, 0.135, LY - 0.05, LY + 0.05, FLOOR + 0.035, FLOOR + 0.11, 0.008), 'lacquer')
-emit(box(-0.16, 0.16, LY - 0.05, LY + 0.05, RIM_BOT - 0.04, RIM_BOT, 0.006), 'lacquer')
-for s in (-1, 1):
-    emit(bar((s * 0.095, LY, FLOOR + 0.105), (s * 0.12, LY, RIM_BOT - 0.035), 0.036, 0.036, 0.006), 'lacquer')
-    cyl((s * 0.09, LY + 0.045, FLOOR + 0.10), (s * 0.09, 0.50, RIM_BOT + 0.005), 0.007, 8, bm=brass_bm)   # tirgak
+emit(box(-0.15, 0.15, LY - 0.055, LY + 0.055, FLOOR + 0.032, FLOOR + 0.112, 0.012, 3), 'lacquer')   # pedal qutisi
+emit(box(-0.165, 0.165, LY - 0.062, LY + 0.062, FLOOR + 0.112, FLOOR + 0.124, 0.004, 2), 'lacquer')  # ustki profil
+emit(box(-0.19, 0.19, LY - 0.06, LY + 0.06, RIM_BOT - 0.045, RIM_BOT, 0.008, 3), 'lacquer')          # yuqori blok
+ZL0, ZL1 = FLOOR + 0.12, RIM_BOT - 0.04
+for s_ in (-1, 1):   # egri yog'och ustunlar (old ko'rinishda lira shakli)
+    Lp, Rp = [], []
+    for k in range(17):
+        t = k / 16
+        z = ZL0 + (ZL1 - ZL0) * t
+        cx = 0.075 + 0.075 * t ** 1.6 + 0.018 * sin(pi * t)
+        w = 0.021 + 0.012 * t - 0.006 * sin(pi * t)
+        Lp.append((s_ * (cx - w), z))
+        Rp.append((s_ * (cx + w), z))
+    post = bevel(prism([Lp + Rp[::-1]], 0.0, 0.05), 0.007, 2, 40)
+    bmesh.ops.transform(post, matrix=Matrix.Translation((0, LY + 0.025, 0)) @ Matrix.Rotation(radians(90), 4, 'X'),
+                        verts=post.verts[:])
+    emit(post, 'lacquer')
+    emit(bar((s_ * 0.10, LY + 0.05, FLOOR + 0.10), (s_ * 0.10, 0.52, RIM_BOT + 0.005), 0.02, 0.02, 0.004), 'lacquer')  # orqa tirgak
 for x in (-0.035, 0.0, 0.035):
-    cyl((x, LY + 0.02, FLOOR + 0.105), (x, LY + 0.02, RIM_BOT - 0.035), 0.004, 6, bm=brass_bm)
-emit(box(-0.11, 0.11, LY - 0.052, LY - 0.049, FLOOR + 0.048, FLOOR + 0.092, 0.001, 1), 'brass')
+    cyl((x, LY + 0.02, FLOOR + 0.12), (x, LY + 0.02, ZL1), 0.004, 6, bm=brass_bm)
+emit(box(-0.12, 0.12, LY - 0.058, LY - 0.054, FLOOR + 0.046, FLOOR + 0.094, 0.001, 1), 'brass')
 
 half = [(0.011, 0.0), (0.011, -0.09), (0.014, -0.115), (0.021, -0.14), (0.023, -0.16),
         (0.019, -0.178), (0.010, -0.188)]
