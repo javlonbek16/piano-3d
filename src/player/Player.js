@@ -73,7 +73,9 @@ export class Player extends EventTarget {
 
   pause() {
     if (!this.playing) return;
-    this.offset = Math.max(0, Math.min(this.duration, this.getTime()));
+    // Audio soati bo'yicha (latency'siz): shu paytgacha eshitilgan notalar resume'da qayta chalinmaydi
+    const audioTime = this.engine.context.currentTime - this.startCtxTime;
+    this.offset = Math.max(0, Math.min(this.duration, audioTime));
     this._stopAudio();
     this._emit();
   }
