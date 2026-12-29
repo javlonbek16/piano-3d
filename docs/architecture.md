@@ -14,7 +14,7 @@ Vite + three.js + Tone.js (Sampler) + @tonejs/midi. Dev port 5173/5174.
 Ovoz sample'lari: hozircha YUKLANMAYDI (CLAUDE.local.md, 29.12) — skelet vaqtinchalik Tone sintezi bilan, `AudioEngine` ikki rejimli (`synth` | `sampler`), sample yo'li config'da. Nomzod: Salamander Grand Piano (Alexander Holm, CC-BY 3.0 — litsenziya `docs/licenses.md` da manba sahifasidan tekshirilsin), mp3/ogg, har 3-yarim ton (A, C, D#, F#), `public/samples/salamander/`; Javlonbek "ha" deganda u o'zi qo'yadi. CDN yo'q.
 
 ## 2. Audio–animatsiya sinxroni
-- Audio: player qo'shiq boshlanganda notalarni `Tone.Part` (yoki Transport.schedule) bilan oldindan rejalashtiradi; Tone lookAhead (~0.1 s) bilan aniq vaqtda chaladi.
+- Audio: player o'z scheduler'i bilan (setInterval 25 ms, 250 ms oldinga, absolyut AudioContext vaqti) noteOn/noteOff/pedalni rejalashtiradi — Tone.Part emas (skelet 2e63426, qabul qilindi 29.12). Pauza/seek'da oldindan rejalangan ovozlar alohida gain node bilan o'chiriladi.
 - Vizual: yagona soat `player.getTime()` = `(AudioContext.currentTime − outputLatency − startCtxTime) × rate` (pauza ofsetlari bilan). `Transport.seconds` ni to'g'ridan-to'g'ri ishlatmaslik — u lookAhead qadar oldinda bo'lishi mumkin (kodda tekshirilmagan, prototipda o'lchash).
 - `requestAnimationFrame` loop: `t` → `keyAnimator.update(t)` → har klavish uchun faol nota (start ≤ t < end) va attack/release fazasi → burchak. Fon tabda rAF to'xtaydi — qaytganda vaqt funksiyasi o'zi to'g'ri holatni chizadi.
 - `Tone.start()` faqat foydalanuvchi bosishida (autoplay siyosati).
@@ -32,7 +32,7 @@ Ovoz sample'lari: hozircha YUKLANMAYDI (CLAUDE.local.md, 29.12) — skelet vaqti
 - `audio/` — `AudioEngine`: `load()`, `noteOn(midi, vel, time)`, `noteOff(midi, time)`, `setPedal(cc, value, time)`, `volume`. Tone shu yerda yashiringan.
 - `midi/` — `loadSong(url) → Song {notes[{midi,time,dur,vel}], pedals[{time,value}], duration, title}`; @tonejs/midi faqat shu yerda.
 - `player/` — soat, play/pause/seek/rate, Song'ni AudioEngine'ga rejalashtiradi, `getTime()`.
-- `ui/` — qo'shiq ro'yxati (`public/midi/index.json`), play/pause, progress/seek, ovoz.
+- `ui/` — qo'shiq ro'yxati (hozir `src/songs/*.json`; keyin `public/midi/index.json` + .mid, @tonejs/midi dinamik import), play/pause, progress/seek, ovoz.
 Bog'liqlik bir yo'nalishli: ui → player → (audio, midi); main → scene, piano. piano audio'ni bilmaydi, faqat `t` va Song oladi.
 
 ## 5. Modelni almashtirish interfeysi (`PianoModel`)

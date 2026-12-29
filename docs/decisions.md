@@ -7,3 +7,4 @@ Format: sana · kim · qaror · sabab · qaytarish mumkinmi
 - 29.12 · javlonbek-team-lead · Fayl yuklash (sample/MIDI/model) faqat Javlonbek 'ha'si bilan; skelet sintez + config'dagi sample yo'li · Javlonbek javobi kutilmoqda · ha
 - 29.12 · team-lead · Klaviatura sxemasi TZ bo'yicha, standart velocity 80 (keyin Shift = forte) · BA tavsiyasi · ha
 - 29.12 · team-lead · Tempo diapazoni 50–200 %, maqsad fps ≥ 50 · BA tavsiyasi · ha
+- 29.12 · Javlonbek (team-lead sessiyasida, 29.12: "keraklilarni claude in chrome dan foydalanib modellarni yuklab olsang ham mayli") · Kerakli 3D modellarni Chrome orqali yuklash ruxsat; manba fayllar assets-src/ (git'ga kirmaydi) · ha
