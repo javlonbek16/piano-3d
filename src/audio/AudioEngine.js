@@ -1,15 +1,23 @@
 // Ovoz dvigateli. Tone.js faqat shu modulda. Rejim: 'synth' (skelet) | 'sampler' (Salamander, lokal).
 // Sustain (CC64) shu yerda: pedal bosilgan bo'lsa note-off kechiktiriladi (damper ko'tarilgan).
 // Barcha vaqtlar — AudioContext soati (rawContext.currentTime) bo'yicha absolyut soniya.
+//
+// Sessiya: har play() uchun alohida instrument + gate (Gain). Pauza/seek'da gate 15 ms da 0 ga tushadi,
+// eski instrument SCHEDULE_AHEAD_S o'tgach yo'q qilinadi — oldindan rejalangan noteOn'lar eshitilmaydi
+// va note-off'i rejalanmagan nota osilib qolmaydi.
 import * as Tone from 'tone';
-import { USE_SAMPLES, SAMPLE_BASE_URL, SAMPLE_URLS } from '../config.js';
+import { USE_SAMPLES, SAMPLE_BASE_URL, SAMPLE_URLS, SCHEDULE_AHEAD_S } from '../config.js';
 
 const noteName = (midi) => Tone.Frequency(midi, 'midi').toNote();
+const FADE_S = 0.015;
 
 export class AudioEngine {
   constructor({ mode = USE_SAMPLES ? 'sampler' : 'synth' } = {}) {
     this.mode = mode;
+    this.output = null;
     this.instrument = null;
+    this.gate = null;
+    this.buffers = null; // sampler: bir marta yuklanadi, har sessiyada qayta ishlatiladi
     this.sounding = new Set(); // ovozi chiqib turgan notalar
     this.held = new Set(); // barmoq bosib turgan notalar
     this.pedalDown = false;
@@ -18,32 +26,25 @@ export class AudioEngine {
   /** Foydalanuvchi bosishidan (gesture) keyin chaqiriladi */
   async load() {
     await Tone.start();
-    if (this.instrument) return;
+    if (this.output) return;
     const reverb = new Tone.Reverb({ decay: 2.4, wet: 0.18 });
     await reverb.ready;
     this.output = new Tone.Volume(-6).connect(reverb);
     reverb.toDestination();
-    if (this.mode === 'sampler' && !(await this._loadSampler())) this.mode = 'synth';
-    if (this.mode === 'synth') {
-      const synth = new Tone.PolySynth(Tone.Synth, {
-        oscillator: { type: 'custom', partials: [1, 0.42, 0.24, 0.12, 0.07, 0.035, 0.02] },
-        envelope: { attack: 0.003, decay: 2.6, sustain: 0, release: 0.45, decayCurve: 'exponential' },
-        volume: -12,
-      });
-      synth.maxPolyphony = 64;
-      this.instrument = synth.connect(this.output);
-    }
+    this.meter = new Tone.Meter({ normalRange: true, smoothing: 0 });
+    this.output.connect(this.meter);
+    if (this.mode === 'sampler' && !(await this._loadSamples())) this.mode = 'synth';
   }
 
   /** Sample'lar lokal bo'lmasa (yoki yuklanmasa) — bitta warning va sintezga qaytish */
-  async _loadSampler() {
+  async _loadSamples() {
     try {
       // Vite dev server yo'q faylga index.html (200) qaytaradi — content-type tekshiriladi
       const probe = await fetch(SAMPLE_BASE_URL + SAMPLE_URLS.C4, { method: 'HEAD' });
       if (!probe.ok || !/^audio\//.test(probe.headers.get('content-type') ?? '')) throw new Error('sample topilmadi');
-      const sampler = new Tone.Sampler({ urls: SAMPLE_URLS, baseUrl: SAMPLE_BASE_URL, release: 1 });
+      const buffers = new Tone.ToneAudioBuffers({ urls: SAMPLE_URLS, baseUrl: SAMPLE_BASE_URL });
       await Tone.loaded();
-      this.instrument = sampler.connect(this.output);
+      this.buffers = buffers;
       return true;
     } catch (err) {
       console.warn(`[audio] Sampler yuklanmadi (${SAMPLE_BASE_URL}): ${err.message} — sintez rejimiga o'tildi`);
@@ -51,9 +52,35 @@ export class AudioEngine {
     }
   }
 
+  _createInstrument() {
+    if (this.mode === 'sampler') {
+      const urls = Object.fromEntries(Object.keys(SAMPLE_URLS).map((n) => [n, this.buffers.get(n)]));
+      return new Tone.Sampler({ urls, release: 1 });
+    }
+    const synth = new Tone.PolySynth(Tone.Synth, {
+      oscillator: { type: 'custom', partials: [1, 0.42, 0.24, 0.12, 0.07, 0.035, 0.02] },
+      envelope: { attack: 0.003, decay: 2.6, sustain: 0, release: 0.45, decayCurve: 'exponential' },
+      volume: -12,
+    });
+    synth.maxPolyphony = 64;
+    return synth;
+  }
+
+  /** Yangi chalish sessiyasi (play'da) */
+  startSession() {
+    if (this.instrument) this.allOff();
+    this.gate = new Tone.Gain(1).connect(this.output);
+    this.instrument = this._createInstrument().connect(this.gate);
+  }
+
   /** Hozir chalinayotgan ovozlar soni (QA uchun) */
   get activeVoices() {
     return this.instrument?.activeVoices ?? this.sounding.size;
+  }
+
+  /** Chiqish darajasi 0..1 (QA: pauzadan keyin jimlikni tekshirish) */
+  get level() {
+    return this.meter ? this.meter.getValue() : 0;
   }
 
   get context() {
@@ -96,11 +123,22 @@ export class AudioEngine {
     this.sounding.delete(midi);
   }
 
-  /** Pauza/stop: hamma ovozni o'chirish va holatni tozalash */
+  /** Pauza/seek/stop: sessiyani yopish — gate 0 ga, rejalangan hodisalar o'tgach instrument yo'q qilinadi */
   allOff() {
-    this.instrument?.releaseAll(this.context.currentTime);
+    const { instrument, gate } = this;
+    this.instrument = null;
+    this.gate = null;
     this.sounding.clear();
     this.held.clear();
     this.pedalDown = false;
+    if (!instrument) return;
+    const now = this.context.currentTime;
+    gate.gain.cancelScheduledValues(now);
+    gate.gain.setValueAtTime(gate.gain.getValueAtTime(now), now);
+    gate.gain.linearRampToValueAtTime(0, now + FADE_S);
+    setTimeout(() => {
+      instrument.dispose();
+      gate.dispose();
+    }, (SCHEDULE_AHEAD_S + 0.25) * 1000);
   }
 }

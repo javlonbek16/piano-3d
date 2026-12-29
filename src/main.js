@@ -39,6 +39,9 @@ async function main() {
       getTime: () => player.getTime(),
       keyAngle: (midi) => piano.getKey(midi)?.pivot.rotation.x ?? null,
       pedalAngle: () => piano.getPedal('sustain').rotation.x - piano.getPedal('sustain').userData.restRotationX,
+      get level() {
+        return player.engine?.level ?? 0;
+      },
       get activeVoices() {
         return player.engine?.activeVoices ?? 0;
       },

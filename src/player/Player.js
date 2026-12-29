@@ -56,6 +56,7 @@ export class Player extends EventTarget {
       this.engine = new AudioEngine();
     }
     await this.engine.load();
+    this.engine.startSession();
     if (this.offset >= this.duration) this.offset = 0;
     const ctx = this.engine.context;
     this.startCtxTime = ctx.currentTime + 0.12 - this.offset;
