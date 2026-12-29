@@ -1,0 +1,22 @@
+{
+  "name": "piano-3d",
+  "version": "0.1.0",
+  "description": "Brauzerda protsedurali 3D pianino MIDI kuyni o‘zi chaladi",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test test/*.test.js",
+    "gen:bach": "node scripts/gen-bach-prelude.mjs"
+  },
+  "dependencies": {
+    "@tonejs/midi": "^2.0.28",
+    "three": "^0.188.0",
+    "tone": "^15.1.22"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
+  },
+  "private": true,
+  "type": "module"
+}
