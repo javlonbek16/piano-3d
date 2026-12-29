@@ -1,6 +1,6 @@
 // Umumiy sozlamalar. Sample fayllar repoda YO'Q (Javlonbek "ha"si bilan qo'yiladi):
 // fayllar public/samples/salamander/ ga qo'yilgach USE_SAMPLES = true — Sampler rejimi yoqiladi.
-export const USE_SAMPLES = false;
+export const USE_SAMPLES = true;
 export const SAMPLE_BASE_URL = '/samples/salamander/';
 // Salamander nomlash: har kichik tertsiya (A, C, D#, F#), A0…C8
 export const SAMPLE_URLS = (() => {
