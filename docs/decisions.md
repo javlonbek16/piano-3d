@@ -9,3 +9,4 @@ Format: sana · kim · qaror · sabab · qaytarish mumkinmi
 - 29.12 · team-lead · Tempo diapazoni 50–200 %, maqsad fps ≥ 50 · BA tavsiyasi · ha
 - 29.12 · Javlonbek (team-lead sessiyasida, 29.12: "keraklilarni claude in chrome dan foydalanib modellarni yuklab olsang ham mayli") · Kerakli 3D modellarni Chrome orqali yuklash ruxsat; manba fayllar assets-src/ (git'ga kirmaydi) · ha
 - 29.12 · Javlonbek (team-lead sessiyasida: "bo'ldi maqul A lekin realroq bo'lsin") · 3D model: (b) Blender bpy → GLB, realistik grand royal; technical-artist yollandi · ha
+- 29.12 · Javlonbek (team-lead sessiyasida: "qani odam? odam bosmayaptiku tugmalarni" → variant "To'liq odam, o'zimiz yasaymiz") · Stulda o'tirgan pianinochi (tana, bosh, qo'llar, barmoqlar) Blender'da noldan, barmoqlar notaga qarab klavish bosadi; yuklash yo'q; ~4–6 kun; TZ kengaytmasi · ha
