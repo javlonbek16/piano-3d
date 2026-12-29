@@ -22,12 +22,16 @@ export function createScene(container, { floorY = -0.72 } = {}) {
   const camera = new THREE.PerspectiveCamera(40, container.clientWidth / container.clientHeight, 0.02, 50);
   camera.position.set(0.15, 0.62, 1.05);
 
+  // Kamera korpus ichiga kirmasin: target klavishlar o'rtasida (korpusdan tashqarida),
+  // kamera faqat old yarim-sferada (orqada korpus va qopqoq), klavishlardan yuqorida.
   const controls = new OrbitControls(camera, renderer.domElement);
-  controls.target.set(0, 0.0, -0.25);
+  controls.target.set(0, 0.0, 0.06);
   controls.enableDamping = true;
-  controls.minDistance = 0.35;
+  controls.minDistance = 0.3;
   controls.maxDistance = 4.5;
-  controls.maxPolarAngle = Math.PI * 0.48; // pol ostiga tushmaydi
+  controls.maxPolarAngle = Math.PI * 0.42; // klavish va pol sathidan pastga tushmaydi
+  controls.minAzimuthAngle = -Math.PI * 0.45; // ±81°: yon tomondan ko'rish mumkin, orqaga o'tmaydi
+  controls.maxAzimuthAngle = Math.PI * 0.45;
   controls.enablePan = false;
   controls.update();
 
