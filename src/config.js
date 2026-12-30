@@ -31,3 +31,6 @@ export const SCHEDULER_MAX_NOTE_ONS = 128;
 // Drag & drop MIDI limiti (team-lead qarori 30.12, qaytarish mumkin): oshsa parse qilinmaydi (BUG-3)
 export const MIDI_MAX_BYTES = 2 * 1024 * 1024;
 export const MIDI_MAX_NOTES = 100_000;
+// Kuy davomiyligi chegarasi (review 30.12): buzilgan/maxsus MIDI (PPQ=1, tempo 0xFFFFFF) milliardlab soniya bersa
+// reaksiya to'ri (10 Hz) cheksiz xotira oladi — oshsa SongError('long'), joriy kuy saqlanadi
+export const SONG_MAX_SECONDS = 2 * 3600;

@@ -99,7 +99,13 @@ async function main() {
     const resume = player.playing;
     player.setSong(next);
     animator.setSong(next);
-    pianist?.setSong(next);
+    try {
+      pianist?.setSong(next);
+    } catch (err) {
+      // Pianinochi rejasi qurilmasa — eski kuyda qolmasin: notasiz (qo'llar dam holatida), ovoz/klavish ishlayveradi
+      console.warn(`[pianist] kuy rejasi qurilmadi: ${err.message}`);
+      pianist.setSong({ ...next, notes: [], pedals: [] });
+    }
     currentId = id;
     ui.setSelected(id);
     if (resume) await player.play();

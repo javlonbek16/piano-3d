@@ -4,6 +4,7 @@ import { KEY_OFFSETS, noteForCode, noteName, isTypingTarget, DEFAULT_BASE, LIVE_
 import { UserPlay } from '../src/input/UserPlay.js';
 import { KeyboardInput } from '../src/input/KeyboardInput.js';
 import { MouseInput, orbitLock } from '../src/input/MouseInput.js';
+import { orbitGate } from '../src/scene/orbitGate.js';
 import { LiveVoice } from '../src/input/LiveVoice.js';
 
 /** Soxta ovoz + vizual: hamma chaqiruvlar log'ga yoziladi */
@@ -344,20 +345,21 @@ test('hodisalar sinxron: ovoz engine yuklanishini kutmaydi', () => {
   assert.deepEqual(got, ['on 60', 'off 60']);
 });
 
-test('orbitLock: oldingi controls.enabled saqlanadi va aynan o`shanisi tiklanadi; null — tegilmaydi', () => {
+test('orbitLock: bosish kamerani o`chiradi, qo`yish yoqadi; FPP sababi bilan birga yagona darvozada; null — tegilmaydi', () => {
   const on = { enabled: true };
   const lockOn = orbitLock(on);
   lockOn(false);
   assert.equal(on.enabled, false);
-  lockOn(false); // takror — saqlangan qiymat buzilmaydi
+  lockOn(false); // takror
   lockOn(true);
   assert.equal(on.enabled, true);
 
-  const fpp = { enabled: false }; // FPP rejimi: o'chiq turadi
+  const fpp = { enabled: true };
+  orbitGate(fpp).set('fpp', true); // FPP rejimi
   const lockFpp = orbitLock(fpp);
   lockFpp(false);
   lockFpp(true);
-  assert.equal(fpp.enabled, false);
+  assert.equal(fpp.enabled, false, 'FPP`da bosishdan keyin ham o`chiq');
   lockFpp(true); // bosishsiz tiklash — hech narsa
   assert.equal(fpp.enabled, false);
 
@@ -367,7 +369,7 @@ test('orbitLock: oldingi controls.enabled saqlanadi va aynan o`shanisi tiklanadi
     none(true);
   });
 
-  // MouseInput bilan: bosish → o'chadi, qo'yish → oldingi qiymat
+  // MouseInput bilan: bosish → o'chadi, qo'yish → darvoza bo'yicha
   const { play } = setup();
   const mouse = new MouseInput(play, { pick: () => 60, setOrbit: orbitLock(fpp) });
   mouse.down({ pointerId: 1, button: 0 });
@@ -378,4 +380,26 @@ test('orbitLock: oldingi controls.enabled saqlanadi va aynan o`shanisi tiklanadi
   assert.equal(on.enabled, false);
   mouse2.end();
   assert.equal(on.enabled, true);
+});
+
+test('orbit (review): bosib turganda FPP yoqilsa/o`chirilsa — orbit oxirida to`g`ri holatda', () => {
+  const { play } = setup();
+  // 1) bosish → FPP yoqildi → qo'yish: FPP'da o'chiq qoladi; FPP o'chirilsa — yoqiladi
+  const c1 = { enabled: true };
+  const m1 = new MouseInput(play, { pick: () => 60, setOrbit: orbitLock(c1) });
+  m1.down({ pointerId: 1, button: 0 });
+  orbitGate(c1).set('fpp', true);
+  m1.up({ pointerId: 1 });
+  assert.equal(c1.enabled, false, 'FPP`da yoniq qolib ketdi');
+  orbitGate(c1).set('fpp', false);
+  assert.equal(c1.enabled, true, 'oddiy rejimda o`chiq qolib ketdi');
+  // 2) FPP'da bosish → FPP'dan chiqildi (hali bosilgan) → qo'yish: yoqiladi
+  const c2 = { enabled: true };
+  orbitGate(c2).set('fpp', true);
+  const m2 = new MouseInput(play, { pick: () => 62, setOrbit: orbitLock(c2) });
+  m2.down({ pointerId: 1, button: 0 });
+  orbitGate(c2).set('fpp', false);
+  assert.equal(c2.enabled, false, 'bosib turganda kamera aylanmasin');
+  m2.up({ pointerId: 1 });
+  assert.equal(c2.enabled, true, 'oddiy rejimda o`chiq qolib ketdi');
 });

@@ -3,6 +3,7 @@
 // chiqishda kamera va boshqaruv avvalgi holatiga qaytadi. Pianinochi bo'lmasa (?pianist=0 yoki hali yuklanmagan) —
 // C4 ustidagi taxminiy ko'z nuqtasi.
 import * as THREE from 'three';
+import { orbitGate } from './orbitGate.js';
 
 export const FPP_KEY = 'KeyV';
 const FPP_FOV = 62; // ko'z yonidan klaviaturaning katta qismi ko'rinsin
@@ -49,9 +50,8 @@ export class FppView extends EventTarget {
       fov: camera.fov,
       near: camera.near,
       target: controls?.target.clone(),
-      enabled: controls?.enabled ?? true,
     };
-    if (controls) controls.enabled = false;
+    orbitGate(controls).set('fpp', true);
     camera.fov = FPP_FOV;
     camera.near = FPP_NEAR;
     camera.updateProjectionMatrix();
@@ -70,12 +70,12 @@ export class FppView extends EventTarget {
     camera.fov = saved.fov;
     camera.near = saved.near;
     camera.updateProjectionMatrix();
+    this.active = false;
+    orbitGate(controls).set('fpp', false); // sichqoncha hali bosib turgan bo'lsa — o'chiq qoladi
     if (controls) {
       controls.target.copy(saved.target);
-      controls.enabled = saved.enabled;
       controls.update();
     }
-    this.active = false;
     this.dispatchEvent(new Event('change'));
   }
 

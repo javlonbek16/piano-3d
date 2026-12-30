@@ -21,6 +21,7 @@ export const MESSAGES = {
   notes: "MIDI'da chalinadigan nota yo'q",
   missing: "Kuy fayli yo'q",
   unknown: "Bunday kuy yo'q",
+  long: (detail) => `Kuy juda uzun${detail ? ` (${detail})` : ''}, limit 2 soat`,
 };
 
 /** Kutilgan (foydalanuvchi faylidan kelgan) xato: reason — MESSAGES kaliti */

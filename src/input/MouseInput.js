@@ -1,24 +1,18 @@
 // Sichqoncha/sensor → UserPlay. Sof: klavish tanlash (pick) va kamera boshqaruvi (setOrbit) tashqaridan beriladi.
 // Bosilgan holda boshqa klavishga sudrash — eskisi tugaydi, yangisi chalinadi (glissando);
 // klavishdan chiqib ketish — nota tugaydi; qo'yib yuborish/bekor qilish/canvas'dan chiqish — bosish tugaydi.
+import { orbitGate } from '../scene/orbitGate.js';
+
 const SOURCE = 'mouse';
 
 /**
- * OrbitControls uchun setOrbit: bosishda controls.enabled ning oldingi qiymati saqlanadi, qo'yilganda aynan
- * o'shanisi tiklanadi (FPP rejimida false turadi va false qoladi). controls null — hech narsa qilinmaydi.
+ * OrbitControls uchun setOrbit: bosish 'mouse' sababini yoqadi, qo'yish o'chiradi. controls.enabled yagona
+ * darvozada hisoblanadi (orbitGate: FPP ham shu yerda) — bosib turganda FPP yoqilsa/o'chirilsa ham to'g'ri qoladi.
+ * controls null — hech narsa qilinmaydi.
  */
 export function orbitLock(controls) {
-  let prev = null;
-  return (on) => {
-    if (!controls) return;
-    if (!on) {
-      prev ??= controls.enabled;
-      controls.enabled = false; // OrbitControls o'chiq bo'lsa pointerdown'ni e'tiborsiz qoldiradi
-    } else if (prev != null) {
-      controls.enabled = prev;
-      prev = null;
-    }
-  };
+  const gate = orbitGate(controls);
+  return (on) => gate.set('mouse', !on); // OrbitControls o'chiq bo'lsa pointerdown'ni e'tiborsiz qoldiradi
 }
 
 export class MouseInput {

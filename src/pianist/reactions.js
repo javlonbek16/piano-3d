@@ -14,6 +14,7 @@ export const LAP_TIME = 1.2;
 export const BOW_AT = 1.6; // END_DELAY dan keyin ta'zim boshlanishi
 export const BOW_TIME = 2.6;
 export const LOOK_AHEAD = 0.3;
+const MAX_GRID = 3 * 3600 * GRID_HZ; // ≤ 3 soat (108k katak, ~1.7 MB)
 
 /** FNV-1a 32 bit */
 export function hashString(s) {
@@ -87,7 +88,8 @@ export class Reactions {
 
     // Energiya (o'rtacha velocity) va zichlik (onset/s) — 10 Hz to'r, ikki marta silliqlangan
     const T = N ? lastEnd + WINDOW : 0;
-    const n = Math.ceil(T * GRID_HZ) + 2;
+    // Himoya: loadSong davomiylikni ≤ 2 soat qiladi; to'g'ridan-to'g'ri berilgan Song ham to'rni portlatmasin
+    const n = Math.min(Math.ceil(T * GRID_HZ), MAX_GRID) + 2;
     let energy = new Float64Array(n);
     let density = new Float64Array(n);
     let lo = 0;

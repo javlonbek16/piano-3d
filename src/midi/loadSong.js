@@ -1,12 +1,14 @@
 // Song: { title, duration, notes: [{midi, time, dur, vel}], pedals: [{time, value}] } — vaqt soniyada.
 import { SongError, hasMidiHeader, countNoteOns, sizeDetail } from './midiFile.js';
 import { parseMidi } from './parseMidi.js';
+import { SONG_MAX_SECONDS } from '../config.js';
 
 const LO = 21;
 const HI = 108;
 const MIN_DUR = 0.03;
 const SAME_START_S = 0.001; // bir xil balandlik shu oraliqda boshlansa — bitta nota (Player'ga zichlik bombasi yetmasin)
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
+const fmtDuration = (s) => (s < 360000 ? `${(s / 3600).toFixed(1)} soat` : `${Math.round(s / 86400).toLocaleString('en-US')} kun`);
 
 /**
  * Noto'g'ri qiymatlar: diapazondan tashqari nota/vaqt — tashlanadi; dur/vel — chegaralanadi.
@@ -48,7 +50,9 @@ const normalize = (song) => {
     .map((p) => ({ time: p.time, value: Math.min(127, Math.max(0, p.value)) }))
     .sort((a, b) => a.time - b.time);
   const end = uniq.reduce((mx, n) => Math.max(mx, n.time + n.dur), 0);
-  return { title: song.title ?? 'Untitled', notes: uniq, pedals, duration: Math.max(song.duration ?? 0, end) };
+  const duration = Math.max(fin(song.duration) ? song.duration : 0, end);
+  if (!(duration <= SONG_MAX_SECONDS)) throw new SongError('long', fmtDuration(duration));
+  return { title: song.title ?? 'Untitled', notes: uniq, pedals, duration };
 };
 
 /**

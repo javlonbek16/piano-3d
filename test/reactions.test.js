@@ -99,3 +99,10 @@ test('qarash: sakrashdan 300 ms oldin o`sha qo`lga buriladi', () => {
   const o = r.sample(J.start[j], 0);
   assert.ok(o.lookHand < 0.3, `lookHand ${o.lookHand}`);
 });
+
+test('review: juda uzun Song to`g`ridan-to`g`ri berilsa ham reaksiya to`ri cheklangan (≤ 3 soat)', () => {
+  const song = { title: 'x', duration: 4.5e9, notes: [{ midi: 60, time: 0, dur: 4.5e9, vel: 0.5 }], pedals: [] };
+  const r = new Reactions(song, null, 0);
+  assert.ok(r.energyGrid.length <= 3 * 3600 * 10 + 2, `${r.energyGrid.length}`);
+  assert.ok(Number.isFinite(r.energyAt(1e9)));
+});

@@ -157,3 +157,19 @@ test('normalize: bir xil midi ±1 ms ichida boshlansa birlashadi (vel va oxiri �
   assert.deepEqual([c.midi, c.time, c.vel], [60, 1.002, 0.6]);
   assert.deepEqual([d.midi, d.time, d.dur], [72, 3, 0.1]);
 });
+
+// Review 30.12: PPQ=1, tempo 0xFFFFFF (16.7 s/chorak), delta 0x0FFFFFFF → ~4.5e9 s — reaksiya to'ri xotirani yeb qo'yardi
+function hugeDurationMidi() {
+  const trk = [0x00, 0xff, 0x51, 0x03, 0xff, 0xff, 0xff, 0x00, 0x90, 0x3c, 0x40, 0xff, 0xff, 0xff, 0x7f, 0x80, 0x3c, 0x00, 0x00, 0xff, 0x2f, 0x00];
+  const head = [0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, 0, 1];
+  const len = trk.length;
+  return new Uint8Array([...head, 0x4d, 0x54, 0x72, 0x6b, 0, 0, len >> 8, len & 0xff, ...trk]).buffer;
+}
+
+test('review: davomiyligi > 2 soat kuy — SongError(long), xotira portlamaydi; 2 soatgacha — qabul', async () => {
+  await assert.rejects(songFromMidi(hugeDurationMidi(), 'katta'), (e) => e instanceof SongError && e.reason === 'long' && /2 soat/.test(e.message));
+  await assert.rejects(loadSong({ notes: [{ midi: 60, time: 7201, dur: 1, vel: 0.5 }], pedals: [] }), (e) => e.reason === 'long');
+  await assert.rejects(loadSong({ duration: 1e12, notes: [{ midi: 60, time: 0, dur: 1, vel: 0.5 }], pedals: [] }), (e) => e.reason === 'long');
+  const ok = await loadSong({ notes: [{ midi: 60, time: 7000, dur: 1, vel: 0.5 }], pedals: [] });
+  assert.equal(ok.duration, 7001);
+});
