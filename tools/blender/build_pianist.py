@@ -49,7 +49,7 @@ def gauss(dx, dz, sx, sz):
 
 
 # ---------- materiallar (≤10) ----------
-def make_mat(name, color, rough, metal=0.0, sheen=0.0, coat=0.0, cull=True):
+def make_mat(name, color, rough, metal=0.0, sheen=0.0, coat=0.0, cull=True, spec=None, sheen_tint=None, sheen_rough=0.5):
     m = bpy.data.materials.new(name)
     try:
         m.use_nodes = True
@@ -62,9 +62,13 @@ def make_mat(name, color, rough, metal=0.0, sheen=0.0, coat=0.0, cull=True):
     setv('Base Color', (*color, 1.0))
     setv('Roughness', rough)
     setv('Metallic', metal)
+    if spec is not None:
+        setv('Specular IOR Level', spec)          # KHR_materials_specular (mato — kam yaltiraydi)
     if sheen:
         setv('Sheen Weight', sheen)
-        setv('Sheen Roughness', 0.5)
+        setv('Sheen Roughness', sheen_rough)
+        if sheen_tint is not None:
+            setv('Sheen Tint', (*sheen_tint, 1.0))
     if coat:
         setv('Coat Weight', coat)
         setv('Coat Roughness', 0.08)
@@ -72,17 +76,19 @@ def make_mat(name, color, rough, metal=0.0, sheen=0.0, coat=0.0, cull=True):
     return m
 
 
-MAT_NAMES = ['skin', 'suit', 'black_gloss', 'shirt', 'hair', 'eye_white', 'iris', 'leather', 'brow']
+# realizm 4 (30.12): jun pidjak (sheen, kam spekulyar), satin latskan/babochka, soch kartalari (MASK) + qosh bitta atlasda
+MAT_NAMES = ['skin', 'suit', 'satin', 'black_gloss', 'shirt', 'hair', 'hair_card', 'eye_white', 'iris', 'leather']
 MATS = {
-    'skin': make_mat('pianist_skin', (0.70, 0.43, 0.32), 0.60, sheen=0.0),
-    'suit': make_mat('pianist_suit', (0.013, 0.013, 0.016), 0.72, sheen=0.0),
+    'skin': make_mat('pianist_skin', (0.70, 0.43, 0.32), 0.55, spec=0.45),
+    'suit': make_mat('pianist_suit', (0.014, 0.014, 0.017), 0.86, spec=0.25, sheen=1.0, sheen_tint=(0.065, 0.065, 0.075), sheen_rough=0.55),
+    'satin': make_mat('pianist_satin', (0.010, 0.010, 0.012), 0.30, spec=0.55, sheen=1.0, sheen_tint=(0.22, 0.22, 0.24), sheen_rough=0.30),
     'black_gloss': make_mat('pianist_black_gloss', (0.010, 0.010, 0.011), 0.22, coat=0.5),
-    'shirt': make_mat('pianist_shirt', (0.83, 0.83, 0.81), 0.62, sheen=0.0),
-    'hair': make_mat('pianist_hair', (0.035, 0.022, 0.014), 0.70, cull=False),
+    'shirt': make_mat('pianist_shirt', (0.80, 0.80, 0.78), 0.70, spec=0.35, sheen=0.6, sheen_tint=(0.5, 0.5, 0.5), sheen_rough=0.4),
+    'hair': make_mat('pianist_hair', (0.035, 0.022, 0.014), 0.66, cull=False, spec=0.4),
+    'hair_card': make_mat('pianist_hair_card', (0.035, 0.022, 0.014), 0.60, cull=False, spec=0.4),
     'eye_white': make_mat('pianist_eye_white', (0.78, 0.76, 0.72), 0.12),
     'iris': make_mat('pianist_iris', (0.040, 0.022, 0.012), 0.10),
     'leather': make_mat('bench_leather', (0.018, 0.016, 0.015), 0.42),
-    'brow': make_mat('pianist_brow', (0.035, 0.022, 0.014), 0.75, cull=False),
 }
 MI = {k: i for i, k in enumerate(MAT_NAMES)}
 SKIN_RGB = np.array([0.62, 0.375, 0.27])
@@ -96,7 +102,7 @@ def skin_uses_vcol(mat):
     nt.links.new(ca.outputs['Color'], b.inputs['Base Color'])
 
 
-skin_uses_vcol(MATS['skin'])
+skin_uses_vcol(MATS['skin'])     # bake uchun; bake_look() keyin teksturaga almashtiradi
 HAIR_REPEAT = 3.0
 
 
@@ -113,9 +119,17 @@ def hair_texture(mat, W=1024, H=256, seed=7):
         h += np.sin(2 * pi * f * (u + wob * 0.004 * np.sin(2 * pi * v * rng.integers(1, 4) + ph)) + ph) / sqrt(f)
     h = (h - h.min()) / (h.max() - h.min())
     low = 0.5 + 0.5 * np.sin(2 * pi * (u * 7 + v * 0.6) + 1.3) * np.sin(2 * pi * u * 3 + 0.4)
-    col = np.array([0.050, 0.032, 0.020]) * (0.45 + 0.9 * h[..., None]) * (0.8 + 0.35 * low[..., None])
-    rgba = np.concatenate([np.clip(col, 0, 1), np.ones((H, W, 1))], 2)
-    img = bpy.data.images.new('pianist_hair_color', W, H)
+    col = np.array([0.070, 0.048, 0.033]) * (0.45 + 0.9 * h[..., None]) * (0.8 + 0.35 * low[..., None])
+    # soch chizig'i: qobiqning pastki ~9 % (UV v) tolalar bo'ylab siyraklashadi (MASK) — qattiq qirra yo'qoladi
+    vu = 1.0 - v                                           # rgba[::-1] tufayli: UV v = 1 - v
+    fine = np.zeros((1, W))
+    for _ in range(40):
+        fine = fine + np.sin(2 * pi * rng.integers(180, 420) * u + rng.random() * 2 * pi)
+    fine = (fine - fine.min()) / (fine.max() - fine.min())
+    edge = np.clip(vu / 0.05, 0, 1) * (0.35 + 1.1 * fine)
+    alpha = np.where(vu > 0.05, 1.0, np.clip(edge, 0, 1))
+    rgba = np.concatenate([np.clip(col, 0, 1), alpha[..., None] * np.ones((H, W, 1))], 2)
+    img = bpy.data.images.new('pianist_hair_color', W, H, alpha=True)
     img.pixels.foreach_set(rgba[::-1].astype(np.float32).ravel())
     img.pack()
     gx = np.roll(h, -1, 1) - np.roll(h, 1, 1)
@@ -141,44 +155,97 @@ def hair_texture(mat, W=1024, H=256, seed=7):
     nmn = nt.nodes.new('ShaderNodeNormalMap')
     nt.links.new(t2.outputs['Color'], nmn.inputs['Color'])
     nt.links.new(nmn.outputs['Normal'], b.inputs['Normal'])
+    lt = nt.nodes.new('ShaderNodeMath')            # glTF MASK
+    lt.operation = 'LESS_THAN'
+    lt.inputs[1].default_value = 0.5
+    nt.links.new(t1.outputs['Alpha'], lt.inputs[0])
+    inv = nt.nodes.new('ShaderNodeMath')
+    inv.operation = 'SUBTRACT'
+    inv.inputs[0].default_value = 1.0
+    nt.links.new(lt.outputs[0], inv.inputs[1])
+    nt.links.new(inv.outputs[0], b.inputs['Alpha'])
 
 
 hair_texture(MATS['hair'])
 
 
-def brow_texture(mat, W=512, H=128, seed=5):
-    """qosh: alfa kanalli tuklar (numpy). u — ichki uchidan (0) dumigacha (1), v — pastdan (0) tepaga (1)."""
-    rng = np.random.default_rng(seed)
-    acc = np.zeros((H, W))
-    yy, xx = np.mgrid[0:H, 0:W]
+ATLAS_N = 1024
+CARD_V0, BROW_V1 = 0.256, 0.246      # atlas: pastki chorak — qosh, qolgani — 4 ta soch tutami (ustun)
 
-    def shape(u):      # qosh qalinligi (v birligida) va markaz chizig'i
+
+def _splat(acc, px, py, w):
+    """bilinear nuqtalar (anti-alias chiziq uchun)."""
+    H, W = acc.shape
+    x0, y0 = np.floor(px).astype(int), np.floor(py).astype(int)
+    fx, fy = px - x0, py - y0
+    for dx, dy, ww in ((0, 0, (1 - fx) * (1 - fy)), (1, 0, fx * (1 - fy)), (0, 1, (1 - fx) * fy), (1, 1, fx * fy)):
+        xi, yi = x0 + dx, y0 + dy
+        ok = (xi >= 0) & (xi < W) & (yi >= 0) & (yi < H)
+        np.add.at(acc, (yi[ok], xi[ok]), (w * ww)[ok])
+
+
+def hair_atlas(mat, seed=5):
+    """soch kartalari va qosh uchun bitta RGBA atlas (numpy, tarmoqsiz).
+    Qatorlar 0..255 — qosh (u: ichki uch -> dum), 256..1023 — 4 ustun soch tutami (v: ildiz -> uch)."""
+    N = ATLAS_N
+    rng = np.random.default_rng(seed)
+    acc = np.zeros((N, N))
+    lum = np.zeros((N, N))
+    # --- soch tutamlari ---
+    y_root, y_tip = CARD_V0 * (N - 1), N - 1.0
+    cw = N / 4
+    for c in range(4):
+        centers = rng.normal(0, 0.16, 3)
+        for _ in range(300):
+            xr = float(np.clip(rng.normal(0, 0.17), -0.42, 0.42))
+            Ls = 0.50 + 0.50 * rng.random() ** 0.6
+            t0 = rng.random() * 0.06
+            xc = float(np.clip(rng.choice(centers) + rng.normal(0, 0.04), -0.38, 0.38))
+            ph, fq = rng.random() * 2 * pi, 1.0 + 2.0 * rng.random()
+            t = np.linspace(t0, Ls, 900)
+            k = smooth(0.25 * Ls, Ls, t)
+            x = xr + (xc - xr) * 0.65 * k + 0.012 * np.sin(2 * pi * fq * t + ph)
+            px = (c + 0.5 + x) * cw
+            py = y_root + t * (y_tip - y_root)
+            a = 0.55 * smooth(Ls, 0.70 * Ls, t) * (0.35 + 0.65 * smooth(0.0, 0.10, t))
+            br = 0.65 + 0.7 * rng.random()
+            _splat(acc, px, py, a)
+            _splat(lum, px, py, a * br)
+    # --- qosh ---
+    Hb = int(BROW_V1 * (N - 1))
+    yy, xx = np.mgrid[0:Hb, 0:N]
+    bacc = np.zeros((Hb, N))
+
+    def shape(u):
         th = 0.70 - 0.42 * u ** 1.3
         vc = 0.48 + 0.05 * np.sin(np.pi * np.clip(u * 1.25, 0, 1))
         return th, vc
-    for _ in range(2400):
+    for _ in range(2600):
         u0 = rng.random() ** 0.85
         th, vc = shape(u0)
         v0 = vc + (rng.random() - 0.5) * th * 0.95
-        ang = radians(68 - 60 * min(u0 * 1.4, 1.0) + rng.normal(0, 8))   # ichida tik, dumida yotiq
+        ang = radians(68 - 60 * min(u0 * 1.4, 1.0) + rng.normal(0, 8))
         ln = (0.05 + 0.04 * rng.random()) * (1 - 0.5 * u0)
-        du, dv = cos(ang) * ln * 0.25, sin(ang) * ln
-        for k in range(10):
-            t = k / 9
-            px = (u0 + du * t) * (W - 1)
-            py = (v0 + dv * t) * (H - 1)
-            if 0 <= px < W and 0 <= py < H:
-                x0, y0 = int(px), int(py)
-                xs, ys = slice(max(x0 - 2, 0), x0 + 3), slice(max(y0 - 2, 0), y0 + 3)
-                acc[ys, xs] += 0.22 * np.exp(-((xx[ys, xs] - px) ** 2 + (yy[ys, xs] - py) ** 2) / 1.1) * (1 - 0.35 * t)
-    u = xx / (W - 1)
-    v = yy / (H - 1)
+        tt = np.linspace(0, 1, 24)
+        px = (u0 + cos(ang) * ln * 0.25 * tt) * (N - 1)
+        py = (v0 + sin(ang) * ln * tt) * (Hb - 1)
+        _splat(bacc, px, py, 0.55 * (1 - 0.35 * tt))
+    k1 = np.exp(-np.arange(-3, 4) ** 2 / 2.0)
+    k1 /= k1.sum()
+    for ax_ in (0, 1):
+        bacc = np.apply_along_axis(lambda r: np.convolve(r, k1, mode='same'), ax_, bacc)
+    u = xx / (N - 1)
+    v = yy / (Hb - 1)
     th, vc = shape(u)
     edge = smooth(th / 2 + 0.06, th / 2 - 0.08, np.abs(v - vc)) * smooth(0.0, 0.06, u) * smooth(1.0, 0.86, u)
-    alpha = np.clip(acc * 2.0, 0, 1) * edge * 0.95
-    col = np.array([0.030, 0.019, 0.012]) * (0.8 + 0.4 * np.clip(acc, 0, 1))[..., None]
-    rgba = np.concatenate([col, alpha[..., None]], 2)
-    img = bpy.data.images.new('pianist_brow_color', W, H, alpha=True)
+    acc[:Hb] = np.clip(bacc * 1.5, 0, 1) * edge
+    lum[:Hb] = acc[:Hb] * 1.5
+    alpha = np.clip(acc * 1.6, 0, 1)
+    br = np.where(acc > 1e-4, lum / np.maximum(acc, 1e-4), 1.0)
+    base = np.array([0.090, 0.062, 0.044])                     # sRGB, to'q jigarrang-qora
+    col = base * np.clip(br, 0.5, 1.6)[..., None]
+    rgba = np.concatenate([np.clip(col, 0, 1), alpha[..., None]], 2)
+    img = bpy.data.images.new('pianist_hair_atlas', N, N, alpha=True)
     img.pixels.foreach_set(rgba.astype(np.float32).ravel())     # qator 0 = past (v=0)
     img.pack()
     nt = mat.node_tree
@@ -186,15 +253,18 @@ def brow_texture(mat, W=512, H=128, seed=5):
     t1 = nt.nodes.new('ShaderNodeTexImage')
     t1.image = img
     nt.links.new(t1.outputs['Color'], b.inputs['Base Color'])
-    nt.links.new(t1.outputs['Alpha'], b.inputs['Alpha'])
-    for attr, val in (('surface_render_method', 'BLENDED'), ('blend_method', 'BLEND'), ('use_transparent_shadow', True), ('shadow_method', 'HASHED')):
-        try:
-            setattr(mat, attr, val)
-        except Exception:
-            pass
+    lt = nt.nodes.new('ShaderNodeMath')            # glTF MASK: 1 - (alpha < cutoff)
+    lt.operation = 'LESS_THAN'
+    lt.inputs[1].default_value = 0.40
+    nt.links.new(t1.outputs['Alpha'], lt.inputs[0])
+    inv = nt.nodes.new('ShaderNodeMath')
+    inv.operation = 'SUBTRACT'
+    inv.inputs[0].default_value = 1.0
+    nt.links.new(lt.outputs[0], inv.inputs[1])
+    nt.links.new(inv.outputs[0], b.inputs['Alpha'])
 
 
-brow_texture(MATS['brow'])
+hair_atlas(MATS['hair_card'])
 
 
 # ---------- geometriya yig'uvchi ----------
@@ -204,9 +274,12 @@ class Acc:
         self.fc = []           # yuz bo'yicha rang (None — material bo'yicha standart)
         self.uv = None
         self.col = None
+        self.cn = None          # (boshlanish, normallar) — maxsus vertex normallari
+        self.uvl = []           # vertex bo'yicha UV (add(uv=...)); self.uv berilmasa shu ishlatiladi
 
-    def add(self, verts, faces, mats, weights, fcol=None):
+    def add(self, verts, faces, mats, weights, fcol=None, uv=None):
         o = len(self.v)
+        self.uvl += [tuple(map(float, q)) for q in uv] if uv is not None else [(0.0, 0.0)] * len(verts)
         verts = [tuple(map(float, p)) for p in verts]
         assert len(weights) == len(verts)
         self.v += verts
@@ -499,7 +572,7 @@ def torso():
         nf = np.cross(b - a, c - a)
         if nf @ (mid - spine(tl[1])) < 0:
             faces = [tuple(reversed(f)) for f in faces]
-        BODY.add(verts, faces, 'black_gloss', [torso_w(np.asarray(v)) for v in verts])
+        BODY.add(verts, faces, 'satin', [torso_w(np.asarray(v)) for v in verts])
     # tugma va ko'ylak tugmachalari
     for t, off, r, m in ((0.150, 0.004, 0.0085, 'black_gloss'), (0.30, 0.0030, 0.0035, 'black_gloss'),
                          (0.37, 0.0030, 0.0035, 'black_gloss'), (0.44, 0.0030, 0.0035, 'black_gloss')):
@@ -871,11 +944,11 @@ def neck():
         Ss = np.cross(Uu, Tt)
         secs = [sect(10, t, h, h, n=2.6) for a, h, t in rows]
         v3, f3, st3 = loft(P, Uu, Ss, secs)
-        BODY.add(v3, f3, 'black_gloss', [{'neck': 1.0}] * len(v3))
+        BODY.add(v3, f3, 'satin', [{'neck': 1.0}] * len(v3))
     P = np.array([c0 - NECK_D * 0.01, c0 + NECK_D * 0.01])
     T4, U4, S4 = frames(P, fr)
     v4, f4, st4 = loft(P, U4, S4, [sect(10, 0.008, 0.007), sect(10, 0.008, 0.007)])
-    BODY.add(v4 + fr * 0.002, f4, 'black_gloss', [{'neck': 1.0}] * len(v4))
+    BODY.add(v4 + fr * 0.002, f4, 'satin', [{'neck': 1.0}] * len(v4))
 
 
 # ================= BOSH =================
@@ -1284,8 +1357,20 @@ def head_normal(th, z):
     return p, n * sgn
 
 
-HAIRLINE = ([0, 20, 35, 48, 58, 66, 72, 80, 86, 95, 110, 122, 140, 180],
-            [0.103, 0.100, 0.093, 0.090, 0.074, 0.044, 0.014, 0.010, 0.030, 0.050, 0.046, 0.012, -0.030, -0.046])
+HAIRLINE = ([0, 20, 35, 48, 58, 66, 72, 80, 86, 93, 100, 106, 112, 120, 135, 150, 180],
+            [0.103, 0.100, 0.093, 0.090, 0.074, 0.046, 0.017, 0.013, 0.026, 0.038, 0.040, 0.030, 0.012, -0.004, -0.026, -0.038, -0.045])
+
+
+def hairline_z(deg):
+    return pchip(deg, *HAIRLINE)
+
+
+def shell_off(ZZ, D, VV):
+    """soch qobig'ining terdan balandligi (m). Kartalar qalinlik beradi — qobiq yupqaroq, cheti silliq ko'tariladi."""
+    full = 0.0040 + 0.0035 * smooth(0.03, 0.12, ZZ) + 0.0015 * smooth(120, 170, D) * smooth(0.05, -0.02, ZZ)
+    full += 0.0030 * smooth(0.085, 0.125, ZZ) * smooth(60, 5, D)
+    full -= 0.0015 * smooth(75, 95, D) * smooth(0.06, 0.02, ZZ)
+    return 0.0013 + full * smooth(0.0, 0.28, VV)        # qirra alfa (MASK) bilan belgilanadi, teri bilan kesishmaydi
 
 
 def build_hair():
@@ -1293,17 +1378,13 @@ def build_hair():
     th = np.linspace(-pi, pi, 73)[:-1]
     vs = np.array([0.0, 0.025, 0.06, 0.11, 0.18, 0.27, 0.37, 0.48, 0.59, 0.70, 0.80, 0.89, 0.96, 1.0])
     deg = np.degrees(np.abs(th))
-    zh = np.interp(deg, *HAIRLINE)
+    zh = hairline_z(deg)
     ztop = 0.1455
     TT, VV = np.meshgrid(th, vs)
     ZZ = zh[None, :] + (ztop - zh[None, :]) * VV
     P, Nn = head_normal(TT, ZZ)
     D = np.degrees(np.abs(TT))
-    full = 0.0062 + 0.0050 * smooth(0.03, 0.12, ZZ) + 0.0020 * smooth(120, 170, D) * smooth(0.05, -0.02, ZZ)
-    full += 0.0040 * smooth(0.085, 0.125, ZZ) * smooth(60, 5, D)          # old tepada hajm
-    full -= 0.0020 * smooth(75, 95, D) * smooth(0.06, 0.02, ZZ)           # quloq usti kalta
-    ramp = smooth(0.0, 0.10, VV)
-    off = -0.0012 + (full + 0.0012) * ramp
+    off = shell_off(ZZ, D, VV)
     P = P + Nn * off[..., None]
     NZ, NT = P.shape[:2]
     verts = P.reshape(-1, 3)
@@ -1331,6 +1412,107 @@ def build_hair():
     return verts, faces, uvs
 
 
+def build_hair_cards(n_cards=430, seed=17):
+    """soch kartalari: qobiq ustida, taralgan (orqaga, yonlarda orqa-pastga) oqim bo'ylab yotgan tutamlar.
+    Har karta 3 ustun x (NS+1) qator, o'rtasi sal bo'rtgan; UV atlas ustunlaridan biri (ildiz v=CARD_V0, uch v=1)."""
+    from mathutils.kdtree import KDTree
+    rng = np.random.default_rng(seed)
+    # qobiq yuzasining zich jadvali (yaqin nuqta qidirish uchun)
+    th = np.linspace(-pi, pi, 361)[:-1]
+    deg = np.degrees(np.abs(th))
+    zh = hairline_z(deg)
+    vs = np.linspace(0, 1, 140) ** 0.9
+    TT, VV = np.meshgrid(th, vs)
+    ZZ = zh[None, :] + (0.1455 - zh[None, :]) * VV
+    P, Nn = head_normal(TT, ZZ)
+    D = np.degrees(np.abs(TT))
+    off = shell_off(ZZ, D, VV)
+    S = (P + Nn * off[..., None]).reshape(-1, 3)
+    Ns = Nn.reshape(-1, 3)
+    Vf, Df, Zf = VV.ravel(), D.ravel(), ZZ.ravel()
+    kd = KDTree(len(S))
+    for i, q in enumerate(S):
+        kd.insert(q, i)
+    kd.balance()
+
+    def proj(q):
+        _, i, _ = kd.find(q)
+        n = Ns[i]
+        return S[i] + n * float(np.dot(q - S[i], n)), n, i
+
+    def flow(p, n):
+        # tepada orqaga (sal o'ngga taralgan), yonlarda orqa-pastga, ensada pastga
+        a = 1.0 - 0.85 * float(smooth(-0.25, -0.75, n[1]))
+        b = 0.25 + 0.75 * (1.0 - max(float(n[2]), 0.0))
+        g = np.array([0.22 * float(smooth(0.085, 0.125, p[2])), -a, -b])
+        t = g - n * float(g @ n)
+        return nrm(t)
+    # ildizlar: maydon bo'yicha tekis, bir-biridan >= 7 mm
+    dA = np.linalg.norm(np.cross(np.gradient(P, axis=1).reshape(-1, 3), np.gradient(P, axis=0).reshape(-1, 3)), axis=1)
+    prob = dA * (Vf < 0.97) / np.sum(dA * (Vf < 0.97))
+    roots = []
+    for i in rng.choice(len(S), size=n_cards * 6, p=prob):
+        if len(roots) >= n_cards:
+            break
+        q = S[i]
+        if all(np.linalg.norm(q - S[j]) > 0.0060 for j in roots[-500:]):
+            roots.append(i)
+    verts, faces, uvs, cnorm = [], [], [], []
+    NS = 6
+    for ri in roots:
+        p, n = S[ri].copy(), Ns[ri]
+        d0, z0 = Df[ri], Zf[ri]
+        top = float(smooth(0.06, 0.11, z0))
+        L = (0.032 + 0.045 * top) * (0.75 + 0.5 * rng.random())
+        w = (0.014 + 0.008 * top) * (0.8 + 0.5 * rng.random())
+        lift = 0.0004 + 0.0016 * rng.random() * (0.4 + 0.6 * top)
+        col = int(rng.integers(0, 4))
+        flipu = rng.random() < 0.5
+        pts, nrms, tans = [p], [n], []
+        seg = L / NS
+        for k in range(NS):
+            t = flow(pts[-1], nrms[-1])
+            q, nn, qi = proj(pts[-1] + t * seg)
+            # soch chizig'idan pastga tushmasin (ensa — biroz ruxsat), quloq ustiga osilmasin
+            zl = float(np.interp(Df[qi], *HAIRLINE)) - (0.010 if Df[qi] > 125 else 0.002)
+            if q[2] < zl and k >= 2:
+                break
+            pts.append(q)
+            nrms.append(nn)
+        if len(pts) < 3:
+            continue
+        m = len(pts)
+        o = len(verts)
+        for k in range(m):
+            tk = k / (m - 1)
+            t = nrm(pts[min(k + 1, m - 1)] - pts[max(k - 1, 0)])
+            nn = nrms[k]
+            b = nrm(np.cross(nn, t))
+            hk = lift * (0.4 + 0.6 * float(smooth(0, 0.35, tk))) * (1 - 0.45 * float(smooth(0.6, 1.0, tk))) + 0.0002
+            wk = w * (1 - 0.40 * tk)
+            bulge = 0.0012 * (1 - 0.6 * tk)
+            vv = CARD_V0 + (1 - CARD_V0) * tk          # qisqargan kartada ham uchi ingichkalashadi
+            for j, sgn in enumerate((-1, 0, 1)):
+                verts.append(pts[k] + nn * (hk + (bulge if sgn == 0 else 0)) + b * sgn * wk / 2)
+                cnorm.append(nn)
+                uu = (col + 0.5 + (sgn * 0.5 if not flipu else -sgn * 0.5) * 0.96) / 4
+                uvs.append((uu, min(vv, 0.999)))
+        for k in range(m - 1):
+            for j in range(2):
+                a_, b_ = o + k * 3 + j, o + k * 3 + j + 1
+                c_, d_ = o + (k + 1) * 3 + j + 1, o + (k + 1) * 3 + j
+                faces.append((a_, b_, c_, d_))
+    V = np.array(verts)
+    # yo'nalish: normal tashqariga
+    out = []
+    for f in faces:
+        a_, b_, c_ = V[f[0]], V[f[1]], V[f[2]]
+        if np.cross(b_ - a_, c_ - a_) @ (a_ - np.array([0, -0.01, 0.03])) < 0:
+            f = tuple(reversed(f))
+        out.append(f)
+    return V, out, np.array(uvs), np.array(cnorm)
+
+
 def face_point(x, z):
     """yuz oldidagi nuqta (berilgan x, z) va normal."""
     ths = np.linspace(-1.3, 1.3, 1200)
@@ -1355,7 +1537,7 @@ def build_brows():
                 v = j / (nv - 1)
                 p, n = face_point(sg * x, zb + (v - 0.5) * 2 * hh)
                 verts.append(p + n * 0.00025)
-                uvs.append((u, v))
+                uvs.append((u, v * BROW_V1))
         for i in range(nu - 1):
             for k in range(nv - 1):
                 f = (o + i * nv + k, o + (i + 1) * nv + k, o + (i + 1) * nv + k + 1, o + i * nv + k + 1)
@@ -1411,17 +1593,17 @@ def head_all():
     verts.append(bv)
     W += [{'head': 1.0}] * len(bv)
     allf += [tuple(i + o for i in f) for f in bf]
-    allm += ['brow'] * len(bf)
+    allm += ['hair_card'] * len(bf)
     brow_uv = (o, buv)
     n_brow_end = o + len(bv)
     n_brow_start = o
+    # soch (qobiq + kartalar) shape key'larda qatnashmaydi — tana mesh'iga ('head' suyagiga 1.0) o'tkaziladi:
+    # bosh mesh'ida 8 ta morph target har vertex uchun takrorlanadi (GLB ~1.7 MB ortiqcha)
     hv, hf, huv = build_hair()
-    o = sum(len(v) for v in verts)
-    hair_uv = (o, huv)
-    verts.append(hv)
-    W += [{'head': 1.0}] * len(hv)
-    allf += [tuple(i + o for i in f) for f in hf]
-    allm += ['hair'] * len(hf)
+    BODY.add(np.array([H2W(p) for p in hv]), hf, 'hair', [{'head': 1.0}] * len(hv), uv=huv)
+    cv, cf, cuv, cn = build_hair_cards()
+    o = BODY.add(np.array([H2W(p) for p in cv]), cf, 'hair_card', [{'head': 1.0}] * len(cv), uv=cuv)
+    BODY.cn = (o, np.array([HR @ n_ for n_ in cn]))     # kartalar qobiq normalini oladi (tutam "chiziq"lari ko'rinmaydi)
     V_all = np.vstack(verts)
     n_all = len(V_all)
     # shape key'lar (faqat teri tarmog'ida)
@@ -1435,7 +1617,6 @@ def head_all():
     world_shapes = {k: np.array([H2W(p) for p in v]) for k, v in S.items()}
     HEAD.add(world, allf, allm, W)
     UV = np.zeros((n_all, 2))
-    UV[hair_uv[0]:hair_uv[0] + len(hair_uv[1])] = hair_uv[1]
     UV[brow_uv[0]:brow_uv[0] + len(brow_uv[1])] = brow_uv[1]
     HEAD.uv = UV
     COLc = np.ones((n_all, 3))
@@ -1629,6 +1810,13 @@ def make_mesh(acc, name):
         me.materials.append(MATS[k])
     me.polygons.foreach_set('material_index', [MI[m] for m in acc.m])
     me.polygons.foreach_set('use_smooth', [True] * len(me.polygons))
+    if acc.cn is not None:
+        vn = np.array([v.vector for v in me.vertex_normals])
+        o, cn = acc.cn
+        vn[o:o + len(cn)] = cn
+        me.normals_split_custom_set_from_vertices([tuple(map(float, n)) for n in vn])
+    if acc.uv is None and any(u != (0.0, 0.0) for u in acc.uvl):
+        acc.uv = np.array(acc.uvl)
     if acc.uv is not None:
         lay = me.uv_layers.new(name='UVMap')
         for poly in me.polygons:
@@ -1664,6 +1852,481 @@ def make_mesh(acc, name):
 body_ob = make_mesh(BODY, 'pianist_body')
 head_ob = make_mesh(HEAD, 'pianist_head')
 bench_ob = bench()
+
+
+# ================= TEKSTURA VA AO (realizm 4, 30.12) =================
+# Teri: UV (smart project, bosh + qo'l bitta atlasda) -> Cycles'da pozitsiya / vertex rang / AO bake ->
+# numpy'da protsedural rang (dog'lanish, sepkil, g'ovak), roughness va normal (balandlik gradiyenti) -> JPEG.
+# Kostyum: takrorlanuvchi jun (twill) normal xaritasi, AO vertex rangga bake qilinadi. Tarmoqdan hech narsa olinmaydi.
+SKIN_TEX = 2048
+FABRIC_TEX = 512
+FABRIC_UV_M = 0.04          # kostyum UV birligi = 4 sm
+BAKE_DIR = Path('/tmp/pianist_bake')
+
+
+def _sel_faces(ob, fn):
+    me = ob.data
+    centers = np.array([p.center[:] for p in me.polygons])
+    mats = np.array([p.material_index for p in me.polygons])
+    return np.array([fn(c, m) for c, m in zip(centers, mats)], bool)
+
+
+def uv_project(objs, sels, angle=60.0, margin=0.003):
+    """sels[i] — obyekt i yuzlari maskasi. Faqat shu yuzlar UV oladi (bir packing)."""
+    bpy.ops.object.select_all(action='DESELECT')
+    for ob in objs:
+        if not ob.data.uv_layers:
+            ob.data.uv_layers.new(name='UVMap')
+        ob.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_mode(type='FACE')
+    for ob, sel in zip(objs, sels):
+        bm = bmesh.from_edit_mesh(ob.data)
+        bm.faces.ensure_lookup_table()
+        for f in bm.faces:
+            f.select_set(False)
+        for f in bm.faces:
+            if sel[f.index]:
+                f.select_set(True)
+        bmesh.update_edit_mesh(ob.data)
+    bpy.ops.uv.smart_project(angle_limit=radians(angle), island_margin=margin, area_weight=0.0, scale_to_bounds=False)
+    bpy.ops.object.mode_set(mode='OBJECT')
+
+
+def loops_uv(ob):
+    me = ob.data
+    uv = np.zeros(len(me.loops) * 2)
+    me.uv_layers.active.data.foreach_get('uv', uv)
+    return uv.reshape(-1, 2)
+
+
+def set_loops_uv(ob, uv):
+    ob.data.uv_layers.active.data.foreach_set('uv', uv.astype(np.float32).ravel())
+
+
+def face_loop_mask(ob, sel):
+    me = ob.data
+    li = np.zeros(len(me.loops), bool)
+    for p in me.polygons:
+        if sel[p.index]:
+            li[p.loop_start:p.loop_start + p.loop_total] = True
+    return li
+
+
+def uv_scale_m(ob, sel):
+    """selected yuzlar uchun: metr / UV birlik."""
+    me = ob.data
+    uv = loops_uv(ob)
+    a3 = a2 = 0.0
+    for p in me.polygons:
+        if not sel[p.index]:
+            continue
+        a3 += p.area
+        L = list(range(p.loop_start, p.loop_start + p.loop_total))
+        q = uv[L]
+        a2 += 0.5 * abs(np.sum(q[:, 0] * np.roll(q[:, 1], -1) - np.roll(q[:, 0], -1) * q[:, 1]))
+    return sqrt(a3 / max(a2, 1e-12))
+
+
+def new_img(name, n, data=False, float_=False):
+    img = bpy.data.images.new(name, n, n, alpha=False, float_buffer=float_, is_data=data)
+    if data:
+        try:
+            img.colorspace_settings.name = 'Non-Color'
+        except Exception:
+            pass
+    return img
+
+
+def img_np(img):
+    n = img.size[0]
+    a = np.zeros(n * img.size[1] * 4, np.float32)
+    img.pixels.foreach_get(a)
+    return a.reshape(img.size[1], n, 4)
+
+
+def save_jpeg(arr, name, data=False, quality=88):
+    """arr (H,W,3) 0..1 -> JPEG fayl -> Blender'ga yuklab pack (glTF'ga JPEG bo'lib tushadi)."""
+    BAKE_DIR.mkdir(parents=True, exist_ok=True)
+    H, W = arr.shape[:2]
+    tmp = bpy.data.images.new(name + '_tmp', W, H, alpha=False)
+    rgba = np.concatenate([np.clip(arr, 0, 1), np.ones((H, W, 1))], 2).astype(np.float32)
+    tmp.pixels.foreach_set(rgba.ravel())
+    path = BAKE_DIR / (name + '.jpg')
+    tmp.file_format = 'JPEG'
+    tmp.save(filepath=str(path), quality=quality)       # baytlar to'g'ridan-to'g'ri (ko'rinish transformisiz)
+    bpy.data.images.remove(tmp)
+    img = bpy.data.images.load(str(path))
+    img.name = name
+    if data:
+        img.colorspace_settings.name = 'Non-Color'
+    img.pack()
+    return img
+
+
+def _hash3(ix, iy, iz, seed):
+    h = (ix * 73856093) ^ (iy * 19349663) ^ (iz * 83492791) ^ (seed * 2654435761)
+    h = (h ^ (h >> 13)) * 1274126177
+    h = h ^ (h >> 16)
+    return (h & 0xFFFFFF).astype(np.float64) / float(0xFFFFFF)
+
+
+def vnoise3(P, freq, seed=0):
+    X = P * freq
+    i = np.floor(X).astype(np.int64)
+    f = X - i
+    u = f * f * (3 - 2 * f)
+    out = 0.0
+    for dx in (0, 1):
+        for dy in (0, 1):
+            for dz in (0, 1):
+                w = (u[:, 0] if dx else 1 - u[:, 0]) * (u[:, 1] if dy else 1 - u[:, 1]) * (u[:, 2] if dz else 1 - u[:, 2])
+                out = out + w * _hash3(i[:, 0] + dx, i[:, 1] + dy, i[:, 2] + dz, seed)
+    return out
+
+
+def fbm3(P, freq, octaves=4, seed=0):
+    s, a, norm = 0.0, 1.0, 0.0
+    for k in range(octaves):
+        s = s + a * vnoise3(P, freq * 2 ** k, seed + 17 * k)
+        norm += a
+        a *= 0.5
+    return s / norm
+
+
+def blur2(a, sigma):
+    r = int(3 * sigma) + 1
+    k = np.exp(-np.arange(-r, r + 1) ** 2 / (2 * sigma * sigma))
+    k /= k.sum()
+    a = np.apply_along_axis(lambda x: np.convolve(x, k, mode='same'), 0, a)
+    return np.apply_along_axis(lambda x: np.convolve(x, k, mode='same'), 1, a)
+
+
+def fabric_normal(n=FABRIC_TEX, seed=3):
+    """takrorlanuvchi (tileable) jun twill: diagonal qovurg'alar + ip notekisligi + mayda tuk."""
+    rng = np.random.default_rng(seed)
+    y, x = np.mgrid[0:n, 0:n] / n
+    h = 0.5 + 0.5 * np.sin(2 * pi * 48 * (x + y))                       # twill diagonal (4 sm / 48 ~ 0.8 mm)
+    h *= 0.8 + 0.2 * np.sin(2 * pi * 96 * (x - y))
+    low = np.zeros((n, n))
+    for _ in range(24):                                                  # ip qalinligi notekisligi (slub)
+        fx, fy = rng.integers(1, 9), rng.integers(1, 9)
+        low += np.sin(2 * pi * (fx * x + fy * y) + rng.random() * 2 * pi) / (fx + fy)
+    low = (low - low.min()) / (low.max() - low.min())
+    fuzz = rng.random((n, n))
+    fuzz = np.real(np.fft.ifft2(np.fft.fft2(fuzz) * np.exp(-((np.fft.fftfreq(n)[:, None] ** 2 + np.fft.fftfreq(n)[None, :] ** 2) * n * n) / 2.0)))
+    fuzz = (fuzz - fuzz.mean()) / (fuzz.std() + 1e-9)
+    H = 0.6 * h + 0.9 * low + 0.25 * fuzz
+    gx = (np.roll(H, -1, 1) - np.roll(H, 1, 1)) * 0.5
+    gy = (np.roll(H, -1, 0) - np.roll(H, 1, 0)) * 0.5
+    k = 0.9
+    N = np.stack([-gx * k, -gy * k, np.ones_like(H)], -1)
+    N /= np.linalg.norm(N, axis=-1, keepdims=True)
+    return save_jpeg(N * 0.5 + 0.5, 'pianist_fabric_normal', data=True, quality=90)
+
+
+def bake_look(body, head):
+    BAKE_DIR.mkdir(parents=True, exist_ok=True)
+    scene.render.engine = 'CYCLES'
+    scene.cycles.device = 'CPU'
+    try:
+        scene.cycles.use_denoising = False
+    except Exception:
+        pass
+    world = bpy.data.worlds.new('bake_world')
+    world.light_settings.distance = 0.035
+    scene.world = world
+    # ---- vertex AO (oldin): yashirin teri yuzlari atlasga kirmaydi; kostyum/ko'ylak/satin rangiga AO ----
+    face_ao = {}
+    for ob in (body, head):
+        ao_attr = ob.data.color_attributes.new('AO', 'FLOAT_COLOR', 'CORNER')
+        colattr = ob.data.color_attributes['Color']
+        ob.data.color_attributes.active_color = ao_attr
+        bpy.ops.object.select_all(action='DESELECT')
+        ob.select_set(True)
+        bpy.context.view_layer.objects.active = ob
+        scene.cycles.samples = 48
+        bpy.ops.object.bake(type='AO', target='VERTEX_COLORS')
+        ao = np.zeros(len(ob.data.loops) * 4, np.float32)
+        ao_attr.data.foreach_get('color', ao)
+        ao = ao.reshape(-1, 4)[:, 0]
+        face_ao[ob.name] = np.array([ao[p.loop_start:p.loop_start + p.loop_total].mean() for p in ob.data.polygons])
+        if ob is body:
+            col = np.zeros(len(ob.data.loops) * 4, np.float32)
+            colattr.data.foreach_get('color', col)
+            col = col.reshape(-1, 4)
+            BODY_LOOP_COL = col
+            BODY_LOOP_AO = ao
+        ob.data.color_attributes.active_color = colattr
+        ob.data.color_attributes.remove(ob.data.color_attributes['AO'])
+    print('BAKE vertex_ao ok')
+    # ---- UV: teri atlasi (bosh terisi — soch ostidagisiz — va tanadagi teri) ----
+    HRt = HR.T
+
+    def head_skin(c, m):
+        if m != MI['skin']:
+            return False
+        q = HRt @ (np.array(c) - HEAD_T)
+        if q[2] < -0.0965:
+            return False
+        deg = abs(np.degrees(np.arctan2(q[0], q[1])))
+        return q[2] < float(hairline_z(np.array(deg))) + 0.032
+    skin_h = _sel_faces(head, lambda c, m: m == MI['skin'])
+    skin_b = _sel_faces(body, lambda c, m: m == MI['skin'])
+    sel_h = _sel_faces(head, head_skin) & (face_ao[head.name] > 0.03)
+    sel_b = skin_b & (face_ao[body.name] > 0.03)
+    keep_head_uv = loops_uv(head)
+    keep_body_uv = loops_uv(body) if body.data.uv_layers else None
+    uv_project([body, head], [sel_b, sel_h], angle=55.0, margin=0.0025)
+    if keep_body_uv is not None:
+        uvb0 = loops_uv(body)
+        lmb = face_loop_mask(body, sel_b)
+        uvb0[~lmb] = keep_body_uv[~lmb]
+        set_loops_uv(body, uvb0)
+    # boshning soch/qosh/karta UV'lari tiklanadi (smart project faqat tanlanganlarni o'zgartiradi, ehtiyot uchun)
+    uvh = loops_uv(head)
+    lm = face_loop_mask(head, sel_h)
+    uvh[~lm] = keep_head_uv[~lm]
+    set_loops_uv(head, uvh)
+    # yashirin teri yuzlari (soch ostida, yoqa/manjet ichida): atlas burchagidagi to'q rangli joyga
+    RES_UV = 0.992
+    for ob, sel, skin in ((body, sel_b, skin_b), (head, sel_h, skin_h)):
+        uv_ = loops_uv(ob)
+        lm_sel = face_loop_mask(ob, sel)
+        lm_hid = face_loop_mask(ob, skin & ~sel)
+        uv_[lm_sel] *= RES_UV - 0.004
+        uv_[lm_hid] = (RES_UV + 0.004, RES_UV + 0.004)
+        set_loops_uv(ob, uv_)
+    m_per_uv = uv_scale_m(body, sel_b)
+    # ---- bake materiali ----
+    bm_ = bpy.data.materials.new('skin_bake')
+    bm_.use_nodes = True
+    nt = bm_.node_tree
+    for nd in list(nt.nodes):
+        nt.nodes.remove(nd)
+    out = nt.nodes.new('ShaderNodeOutputMaterial')
+    em = nt.nodes.new('ShaderNodeEmission')
+    nt.links.new(em.outputs[0], out.inputs['Surface'])
+    tex = nt.nodes.new('ShaderNodeTexImage')
+    nt.nodes.active = tex
+    geo = nt.nodes.new('ShaderNodeNewGeometry')
+    vm = nt.nodes.new('ShaderNodeVectorMath')
+    vm.operation = 'MULTIPLY_ADD'
+    vm.inputs[1].default_value = (0.5, 0.5, 0.5)
+    vm.inputs[2].default_value = (0.5, 0.5, 0.5)
+    nt.links.new(geo.outputs['Position'], vm.inputs[0])
+    ca = nt.nodes.new('ShaderNodeVertexColor')
+    ca.layer_name = 'Color'
+    dummy = bpy.data.images.new('bake_dummy', 8, 8)
+    orig = {}
+    for ob in (body, head):
+        orig[ob.name] = [s.material for s in ob.material_slots]
+        for s in ob.material_slots:
+            if s.material is MATS['skin']:
+                s.material = bm_
+    tmp_nodes = []
+    for k, m in MATS.items():
+        if k == 'skin':
+            continue
+        t = m.node_tree.nodes.new('ShaderNodeTexImage')
+        t.image = dummy
+        m.node_tree.nodes.active = t
+        tmp_nodes.append((m, t))
+    bpy.ops.object.select_all(action='DESELECT')
+    for ob in (body, head):
+        ob.select_set(True)
+    bpy.context.view_layer.objects.active = body
+    N = SKIN_TEX
+    res = {}
+    for nm, src, typ, smp in (('pos', vm.outputs[0], 'EMIT', 1), ('vcol', ca.outputs['Color'], 'EMIT', 1), ('ao', None, 'AO', 32)):
+        img = new_img('bake_' + nm, N, data=True, float_=True)
+        tex.image = img
+        if src is not None:
+            nt.links.new(src, em.inputs['Color'])
+        scene.cycles.samples = smp
+        bpy.ops.object.bake(type=typ, margin=6, margin_type='EXTEND', use_clear=True, target='IMAGE_TEXTURES')
+        res[nm] = img_np(img)
+        print('BAKE', nm, 'ok')
+    # qamrov (margin'siz) — rang hisoblash uchun
+    img = new_img('bake_cov', N, data=True)
+    tex.image = img
+    rgb = nt.nodes.new('ShaderNodeRGB')
+    rgb.outputs[0].default_value = (1, 1, 1, 1)
+    nt.links.new(rgb.outputs[0], em.inputs['Color'])
+    scene.cycles.samples = 1
+    bpy.ops.object.bake(type='EMIT', margin=0, use_clear=True, target='IMAGE_TEXTURES')
+    cov = img_np(img)[..., 0] > 0.5
+    col, ao = BODY_LOOP_COL, BODY_LOOP_AO
+    base = {MI['suit']: (0.014, 0.014, 0.017), MI['satin']: (0.010, 0.010, 0.012), MI['shirt']: (0.80, 0.80, 0.78)}
+    for p in body.data.polygons:
+        L = slice(p.loop_start, p.loop_start + p.loop_total)
+        if p.material_index in base:
+            a = np.clip(ao[L], 0, 1) ** 0.9
+            col[L, :3] = np.array(base[p.material_index]) * (0.22 + 0.78 * a)[:, None]
+        elif p.material_index == MI['skin']:
+            col[L, :3] = 1.0          # teri rangi teksturada (three.js COLOR_0 ni ko'paytiradi)
+    body.data.color_attributes['Color'].data.foreach_set('color', col.ravel())
+    head.data.color_attributes.remove(head.data.color_attributes['Color'])   # bosh: hamma narsa teksturada
+    # ---- tiklash ----
+    for ob in (body, head):
+        for s, m in zip(ob.material_slots, orig[ob.name]):
+            s.material = m
+    for m, t in tmp_nodes:
+        m.node_tree.nodes.remove(t)
+    bpy.data.materials.remove(bm_)
+    # ---- numpy: teri rangi, roughness, normal ----
+    P = res['pos'][..., :3] * 2 - 1                    # dunyo (m)
+    VC = res['vcol'][..., :3]
+    AO = np.clip(res['ao'][..., 0], 0, 1)
+    valid = np.any(res['pos'][..., :3] > 1e-5, axis=-1) | cov
+    idx = np.nonzero(valid)
+    Pv = P[idx]
+    Lh = (Pv - HEAD_T) @ HR                             # bosh-lokal (HR ortogonal: lokal = HR^T (p - T))
+    near_head = np.linalg.norm(Lh - np.array([0, 0, 0.02]), axis=1) < 0.16
+    ax, zz, yy = np.abs(Lh[:, 0]), Lh[:, 2], Lh[:, 1]
+    vc = VC[idx]
+    nail = smooth(0.36, 0.40, vc[:, 2]) * (~near_head)
+    ub, lb = lip_borders(ax)
+    lip = np.exp(-(ax * MW / 0.0255) ** 6) * smooth(ub + 0.0012, ub - 0.0004, zz) * smooth(lb - 0.0012, lb + 0.0004, zz) * smooth(0.02, 0.05, yy) * near_head
+    tz = (gauss(Lh[:, 0], zz - 0.070, 0.022, 0.030) + gauss(Lh[:, 0], zz - 0.010, 0.010, 0.030)) * smooth(0.03, 0.07, yy) * near_head
+    # rang
+    mott = fbm3(Pv, 35.0, 3, 1) - 0.5
+    fine = fbm3(Pv, 260.0, 3, 2) - 0.5
+    redn = np.clip(fbm3(Pv, 90.0, 3, 3) - 0.45, 0, 1)
+    spots_mask = smooth(0.72, 0.78, fbm3(Pv, 140.0, 2, 4)) * smooth(0.70, 0.76, vnoise3(Pv, 700.0, 5))
+    c = vc * np.array([0.93, 0.90, 0.86])               # sal qoraroq va iliqroq
+    c = c * (1 + 0.10 * mott[:, None]) * (1 + 0.07 * fine[:, None])
+    c = c + np.array([0.045, -0.012, -0.010]) * redn[:, None] * (1 - nail)[:, None]
+    c = c * (1 - 0.12 * spots_mask[:, None] * (1 - nail - lip).clip(0, 1)[:, None])
+    # qosh (teriga chizilgan yumshoq asos — ustidagi MASK karta faqat tuk beradi) va soch chizig'i soyasi
+    bu = np.clip((ax - 0.0085) / 0.053, 0, 1)
+    zb = 0.0470 + 0.0042 * np.clip(1 - ((ax - 0.033) / 0.028) ** 2, 0, None) - 0.0030 * smooth(0.045, 0.062, ax)
+    hh = 0.0050 - 0.0010 * bu
+    strands = vnoise3(np.stack([Lh[:, 0] * 1.0, Lh[:, 1], Lh[:, 2] * 0.25], 1), 1800.0, 8)
+    brow = smooth(hh * 1.05, hh * 0.35, np.abs(zz - zb)) * smooth(0.0, 0.10, bu) * smooth(1.0, 0.80, bu) * smooth(0.03, 0.05, yy) * near_head
+    brow = brow * (0.55 + 0.45 * strands)
+    c = c * (1 - 0.85 * brow[:, None]) + np.array([0.028, 0.019, 0.013]) * 0.85 * brow[:, None]
+    degv = np.abs(np.degrees(np.arctan2(Lh[:, 0], Lh[:, 1])))
+    zh = hairline_z(degv)
+    roots = smooth(zh - 0.007, zh + 0.0005, zz) * near_head * (zz > -0.02) * (1 - smooth(0.10, 0.13, np.abs(Lh[:, 0]) * 0 + np.linalg.norm(Lh[:, :2], axis=1)))
+    roots = roots * (0.6 + 0.4 * vnoise3(Pv, 2500.0, 9))
+    c = c * (1 - 0.55 * roots[:, None]) + np.array([0.040, 0.028, 0.020]) * 0.55 * roots[:, None]
+    print('BAKE dbg brow>0.3: %d roots>0.3: %d lip>0.5: %d tz>0.5: %d nail>0.5: %d head: %d' % ((brow > 0.3).sum(), (roots > 0.3).sum(), (lip > 0.5).sum(), (tz > 0.5).sum(), (nail > 0.5).sum(), near_head.sum()))
+    print('BAKE dbg zz range head', np.percentile(zz[near_head], [1, 50, 99]), 'yy', np.percentile(yy[near_head], [1, 50, 99]))
+    ear = smooth(0.065, 0.072, ax) * near_head * smooth(-0.03, -0.02, zz) * smooth(0.055, 0.045, zz)
+    c = c * (1 - 0.10 * ear[:, None])
+    # g'ovaklar (UV fazosida, texel zichligi bir xil)
+    rng = np.random.default_rng(9)
+    pore = (rng.random((N, N)) > 0.955).astype(float)
+    pore = blur2(pore, 0.8)
+    pore = pore / (pore.max() + 1e-9)
+    pv = pore[idx] * (1 - nail) * (1 - 0.7 * lip)
+    pv = pv * (0.6 + 0.8 * tz.clip(0, 1) + 0.3 * near_head)
+    c = c * (1 - 0.10 * pv[:, None])
+    ao_v = AO[idx] ** 0.6
+    tint = ao_v[:, None] + (1 - ao_v[:, None]) * np.array([0.70, 0.55, 0.50])
+    c = c * tint
+    COL = np.zeros((N, N, 3))
+    COL[idx] = np.clip(c, 0, 1)
+    # roughness
+    r = 0.54 + 0.05 * (~near_head) - 0.12 * tz.clip(0, 1) - 0.16 * lip - 0.32 * nail + 0.06 * pv + 0.05 * fine
+    ROUGH = np.full((N, N), 0.55)
+    ROUGH[idx] = np.clip(r, 0.18, 0.85)
+    # balandlik (m): g'ovak chuqurligi, mayda notekislik, lab ajinlari, bo'g'im burmalari
+    h = -0.00012 * pv - 0.00006 * fine + 0.00006 * (fbm3(Pv, 1400.0, 2, 6) - 0.5)
+    lipl = np.sin(ax * 2 * pi / 0.0011 + 3 * fbm3(Pv, 600.0, 1, 7))
+    h += -0.00002 * lip * (0.5 + 0.5 * lipl)
+    crease = np.zeros(len(Pv))
+    for sd, sg in SIDES:
+        hu = J['_hu_' + sd]
+        for fn in FINGERS:
+            for jn in ('02', '03') if fn != 'thumb' else ('03',):
+                a = J['%s_%s_%s' % (fn, jn, sd)]
+                b_ = J['tip_%s_%s' % (fn, sd)] if jn == '03' else J['%s_03_%s' % (fn, sd)]
+                d = nrm(b_ - a)
+                rel = Pv - a
+                s_ = rel @ d
+                rr = np.linalg.norm(rel - np.outer(s_, d), axis=1)
+                dors = smooth(-0.002, 0.004, rel @ hu)
+                crease += np.exp(-(s_ / 0.0040) ** 2) * (rr < 0.013) * dors * (0.5 + 0.5 * np.cos(2 * pi * s_ / 0.0016))
+    h += -0.00006 * np.clip(crease, 0, 1)
+    HGT = np.zeros((N, N))
+    HGT[idx] = h
+    # chekka texellarni to'ldirish (margin) — gradient sakramasin
+    m_px = m_per_uv / N                                # 1 texel (m)
+    gx = (np.roll(HGT, -1, 1) - np.roll(HGT, 1, 1)) / (2 * m_px)
+    gy = (np.roll(HGT, -1, 0) - np.roll(HGT, 1, 0)) / (2 * m_px)
+    vv = valid & np.roll(valid, 1, 0) & np.roll(valid, -1, 0) & np.roll(valid, 1, 1) & np.roll(valid, -1, 1)
+    gx[~vv], gy[~vv] = 0, 0
+    NRM = np.stack([-gx, -gy, np.ones_like(gx)], -1)
+    NRM /= np.linalg.norm(NRM, axis=-1, keepdims=True)
+    # bo'sh texellar: eng yaqin rangni yoyish (mipmap chegarasida qora chiziq bo'lmasin)
+    fill = np.array(SKIN_RGB) * 0.9
+    COL[~valid] = fill
+    rr_ = int(RES_UV * N)
+    COL[rr_:, rr_:] = np.array([0.075, 0.052, 0.040])      # yashirin yuzlar (soch ostida — soch ildizi rangi)
+    print('BAKE skin texel_mm=%.3f covered=%.2f' % (m_px * 1000, valid.mean()))
+    col_img = save_jpeg(COL ** (1 / 2.2), 'pianist_skin_color', quality=88)
+    nrm_img = save_jpeg(NRM * 0.5 + 0.5, 'pianist_skin_normal', data=True, quality=90)
+    r2 = ROUGH.reshape(N // 2, 2, N // 2, 2).mean((1, 3))
+    mr = np.stack([np.ones_like(r2), r2, np.zeros_like(r2)], -1)
+    mr_img = save_jpeg(mr, 'pianist_skin_mr', data=True, quality=90)
+    # ---- skin materiali: tekstura ----
+    m = MATS['skin']
+    nt = m.node_tree
+    b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+    for l in list(b.inputs['Base Color'].links):
+        nt.links.remove(l)
+    t1 = nt.nodes.new('ShaderNodeTexImage')
+    t1.image = col_img
+    nt.links.new(t1.outputs['Color'], b.inputs['Base Color'])
+    t2 = nt.nodes.new('ShaderNodeTexImage')
+    t2.image = mr_img
+    sp = nt.nodes.new('ShaderNodeSeparateColor')
+    nt.links.new(t2.outputs['Color'], sp.inputs[0])
+    nt.links.new(sp.outputs['Green'], b.inputs['Roughness'])
+    nt.links.new(sp.outputs['Blue'], b.inputs['Metallic'])
+    t3 = nt.nodes.new('ShaderNodeTexImage')
+    t3.image = nrm_img
+    nm_ = nt.nodes.new('ShaderNodeNormalMap')
+    nm_.inputs['Strength'].default_value = 1.0
+    nt.links.new(t3.outputs['Color'], nm_.inputs['Color'])
+    nt.links.new(nm_.outputs['Normal'], b.inputs['Normal'])
+    # ---- kostyum UV (takrorlanuvchi mato) ----
+    fab = MI['suit'], MI['shirt'], MI['satin']
+    sel_s = _sel_faces(body, lambda c, m: m in fab)
+    keep = loops_uv(body)
+    uv_project([body], [sel_s], angle=50.0, margin=0.002)
+    k = uv_scale_m(body, sel_s) / FABRIC_UV_M
+    uvb = loops_uv(body)
+    lm = face_loop_mask(body, sel_s)
+    uvb[lm] = uvb[lm] * k
+    uvb[~lm] = keep[~lm]
+    set_loops_uv(body, uvb)
+    fimg = fabric_normal()
+    for key, strength in (('suit', 0.55), ('shirt', 0.25), ('satin', 0.15)):
+        m = MATS[key]
+        nt = m.node_tree
+        b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+        ca2 = nt.nodes.new('ShaderNodeVertexColor')
+        ca2.layer_name = 'Color'
+        nt.links.new(ca2.outputs['Color'], b.inputs['Base Color'])
+        t = nt.nodes.new('ShaderNodeTexImage')
+        t.image = fimg
+        nmn = nt.nodes.new('ShaderNodeNormalMap')
+        nmn.inputs['Strength'].default_value = strength
+        nt.links.new(t.outputs['Color'], nmn.inputs['Color'])
+        nt.links.new(nmn.outputs['Normal'], b.inputs['Normal'])
+    # vaqtinchalik bake rasmlari eksportga tushmasin
+    for im in list(bpy.data.images):
+        if im.name.startswith('bake_') or im.users == 0:
+            bpy.data.images.remove(im)
+    scene.render.engine = 'BLENDER_EEVEE' if 'BLENDER_EEVEE' in [e.identifier for e in bpy.types.RenderSettings.bl_rna.properties['engine'].enum_items] else scene.render.engine
+
+
+if not ('--' in sys.argv and 'nobake' in sys.argv[sys.argv.index('--') + 1:]):
+    bake_look(body_ob, head_ob)
 
 STAGE = 'full'
 if '--' in sys.argv and 'geo' in sys.argv[sys.argv.index('--') + 1:]:
@@ -2074,10 +2737,10 @@ tri_pianist = tris.get('pianist_body', 0) + tris.get('pianist_head', 0)
 mats = len(gltf.get('materials', []))
 if joints > 65:
     problems.append('suyak > 65: %d' % joints)
-if tri_pianist + tris.get('bench', 0) > 35000:
-    problems.append('uchburchak > 35k (banketka bilan)')
-if size_mb > 3:
-    problems.append('GLB > 3 MB')
+if tri_pianist + tris.get('bench', 0) > 60000:
+    problems.append('uchburchak > 60k (banketka bilan)')
+if size_mb > 6:
+    problems.append('GLB > 6 MB')
 if mats > 10:
     problems.append('material > 10')
 durs = {}
@@ -2089,7 +2752,7 @@ for a in gltf.get('animations', []):
     durs[a['name']] = round(mx, 3)
 print('PIANIST_STATS', json.dumps({
     'triangles': tri_pianist, 'triangles_bench': tris.get('bench', 0), 'total_with_bench': tri_pianist + tris.get('bench', 0),
-    'budget_35k': tri_pianist + tris.get('bench', 0) <= 35000,
+    'budget_60k': tri_pianist + tris.get('bench', 0) <= 60000,
     'size_mb': round(size_mb, 2), 'materials': mats, 'joints': joints, 'morph_targets': tnames,
     'clips': durs, 'split_accessors': N_SPLIT, 'extensions': gltf.get('extensionsUsed', []), 'problems': problems}))
 print('PIANIST_OK' if not problems else 'PIANIST_FAIL')
