@@ -1,6 +1,7 @@
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { Player } from '../src/player/Player.js';
+import { SCHEDULER_MAX_NOTE_ONS } from '../src/config.js';
 
 // Soxta AudioEngine: soat qo'lda boshqariladi, noteOn chaqiruvlari yoziladi
 function fakeEngine() {
@@ -167,4 +168,41 @@ test('BUG-1 o`lchovi: scheduler kechiksa kech hodisalar sanaladi', async () => {
   p.setVolume(0.3);
   assert.equal(e.volume, 0.3);
   p.pause();
+});
+
+test('zichlik chegarasi: bitta tick`da ≤ SCHEDULER_MAX_NOTE_ONS noteOn, qolgani keyingi tick`da; tugagan nota tashlanadi', async () => {
+  const N = SCHEDULER_MAX_NOTE_ONS;
+  // 2.5·N nota 0.5 s atrofida (har biri 0.1 ms farq bilan — normalize'dan o'tmagan xom ro'yxat)
+  const dense = {
+    title: 'd',
+    duration: 5,
+    notes: Array.from({ length: Math.round(2.5 * N) }, (_, i) => ({ midi: 21 + (i % 88), time: 0.5 + i * 1e-4, dur: 0.5, vel: 0.5 })),
+    pedals: [],
+  };
+  const p = mk(dense);
+  const e = (p.engine = fakeEngine());
+  await p.play(); // song 0 = ctx 10.12
+  assert.equal(e.ons.length, 0);
+  e.context.currentTime = 10.5; // horizon 0.63 — hammasi oynada
+  p._tick();
+  assert.equal(e.ons.length, N, '1-tick');
+  p._tick();
+  assert.equal(e.ons.length, 2 * N, '2-tick');
+  e.context.currentTime = 10.9; // song 0.78: qolganlari kechikib chalinadi (hali tugamagan)
+  p._tick();
+  assert.equal(e.ons.length, dense.notes.length, 'hech biri tashlanmadi');
+  assert.ok(e.ons.slice(2 * N).every((o) => o.time === 10.9), 'kech nota now da');
+  assert.equal(p.timing.capped, 2);
+  assert.equal(p.timing.dropped, 0);
+
+  // Tugash vaqti o'tib ketgan noteOn chalinmaydi, lekin sanaladi
+  const q = mk(dense);
+  const f = (q.engine = fakeEngine());
+  await q.play();
+  f.context.currentTime = 10.5;
+  q._tick();
+  f.context.currentTime = 11.2; // song 1.08 > 0.5 + 0.5: qolgan notalar tugagan
+  q._tick();
+  assert.equal(f.ons.length, N);
+  assert.equal(q.timing.dropped, dense.notes.length - N);
 });
