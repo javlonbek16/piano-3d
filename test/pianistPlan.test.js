@@ -29,7 +29,7 @@ test('whiteIndex: A0 = 0, C4 = 23, C8 = 51, qora — oq klavishlar o`rtasi', () 
   assert.ok(isBlack(61) && !isBlack(60));
 });
 
-test('bo`lish: bir guruhda LH < RH, har qo`l ≤ 5 nota va ≤ 10 oq klavish; ortiqchasi sanaladi', () => {
+test('bo`lish: bir guruhda LH < RH, har qo`l ≤ 5 nota va ≤ MAX_SPAN (oktava); ortiqchasi sanaladi', () => {
   const song = randomSong(5000, 7);
   const p = plan(song, layout);
   const N = song.notes.length;
