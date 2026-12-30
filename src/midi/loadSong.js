@@ -33,7 +33,7 @@ const normalize = (song) => {
 
 /**
  * MIDI fayl (ArrayBuffer) → Song. CC64 (sustain) pedals'ga o'tadi. Xato bo'lsa SongError (header | parse | notes).
- * maxNotes — drag & drop limiti (parse'dan oldin sanaladi). Brauzerda parse Web Worker'da (katta fayl UI'ni qotirmasin — BUG-3), node testlarida shu oqimda.
+ * maxNotes — drag & drop limiti (parse'dan oldin sanaladi va parse natijasida qayta tekshiriladi). Brauzerda parse Web Worker'da (katta fayl UI'ni qotirmasin — BUG-3), node testlarida shu oqimda.
  */
 export async function songFromMidi(buffer, title, { maxNotes = Infinity } = {}) {
   if (!hasMidiHeader(buffer)) throw new SongError('header');
@@ -48,6 +48,9 @@ export async function songFromMidi(buffer, title, { maxNotes = Infinity } = {}) 
     console.warn(`[song] MIDI o'qilmadi: ${err.message}`);
     throw new SongError('parse');
   }
+  // Ikkinchi qatlam: sanagich parser'dan farq qilsa ham limitdan oshgan kuy normalize/Player'ga yetmaydi
+  const parsed = raw.notes?.length ?? 0;
+  if (parsed > maxNotes) throw new SongError('size', sizeDetail(buffer.byteLength, parsed));
   const song = normalize({ ...raw, title: title ?? raw.title });
   if (!song.notes.length) throw new SongError('notes');
   return song;

@@ -52,7 +52,13 @@ export function hasMidiHeader(buffer) {
 
 /**
  * Note-on (velocity > 0) hodisalarini sanash — parse'dan oldin, chiziqli va tez (2 MB ≈ ms).
+ * midi-file parser'i (@tonejs/midi ichida) bilan bir xil o'qiydi, aks holda limitni chetlab o'tish mumkin:
+ * - running status faqat kanal hodisasidan olinadi; meta (FF) va sysex (F0/F7) uni O'ZGARTIRMAYDI
+ *   (avval 0 ga tushirilardi: `90 3C 40`, `FF 01 00`, keyin `00 3C 40…` — 1 nota sanalib, parse ~349k ko'rardi);
+ * - VLQ uzunligi cheklanmagan (parser 4 baytda to'xtamaydi), arifmetika ham parser'nikidek (32-bit);
+ * - trek oxirida velocity bayti yo'q note-on sanaladi (parser uni noteOn deb oladi) — ortiqcha sanash xavfsiz.
  * Buzilgan joyda to'xtaydi (parse o'zi xato beradi). Hamma kanal sanaladi — 10-kanal ham parse qilinadi (parse narxi).
+ * Natija yuqori chegara; songFromMidi parse'dan keyin ham qayta tekshiradi.
  */
 export function countNoteOns(buffer) {
   const b = ArrayBuffer.isView(buffer) ? new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength) : new Uint8Array(buffer);
@@ -65,34 +71,35 @@ export function countNoteOns(buffer) {
     let i = pos + 8;
     pos = end;
     if (!isTrack) continue;
-    let status = 0;
+    let status = 0; // oxirgi KANAL hodisasi statusi (parser: lastEventTypeByte, har trekda yangidan)
     const vlq = () => {
       let v = 0;
-      for (let k = 0; k < 4 && i < end; k++) {
+      while (i < end) {
         const x = b[i++];
-        v = (v << 7) | (x & 0x7f);
-        if (!(x & 0x80)) break;
+        if (!(x & 0x80)) return v + x;
+        v = (v + (x & 0x7f)) << 7;
       }
       return v;
     };
     while (i < end) {
       vlq(); // delta
       if (i >= end) break;
-      if (b[i] & 0x80) status = b[i++];
-      if (status === 0xff) {
-        i++; // meta turi
+      const type = b[i];
+      if (type === 0xff || type === 0xf0 || type === 0xf7) {
+        i += type === 0xff ? 2 : 1; // FF + meta turi | F0/F7
         const len = vlq(); // `i += vlq()` emas: vlq() i ni o'zi suradi
+        if (!(len >= 0)) break; // 32-bit toshib ketgan uzunlik — buzilgan trek
         i += len;
-        status = 0;
-      } else if (status === 0xf0 || status === 0xf7) {
-        const len = vlq();
-        i += len;
-        status = 0;
-      } else if (status >= 0x80) {
-        const type = status >> 4;
-        if (type === 0x9 && b[i + 1] > 0) count++;
-        i += type === 0xc || type === 0xd ? 1 : 2;
-      } else break; // running status yo'q — buzilgan trek
+        continue; // running status saqlanadi
+      }
+      if (type >= 0xf0) break; // F1…FE — parser xato beradi
+      if (type & 0x80) {
+        status = type;
+        i++;
+      } else if (!status) break; // running status yo'q — buzilgan trek
+      const kind = status >> 4;
+      if (kind === 0x9 && (i + 1 >= end || b[i + 1] > 0)) count++;
+      i += kind === 0xc || kind === 0xd ? 1 : 2;
     }
   }
   return count;
