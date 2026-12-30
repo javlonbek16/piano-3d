@@ -25,7 +25,8 @@ Asos: decisions.md 29.12 — Javlonbek: to'liq odam Blender'da noldan, "har xil 
 - Bo'sh nuqtalar (empty): `tip_<finger>_L|R` (uch — uzunlik o'lchovi), `ik_hand_L|R`, `pole_elbow_L|R`, `look_target`; bench ichida `seat`.
 - Shape key (head mesh `pianist_head`, glTF morph target nomlari saqlansin): `blink_L, blink_R, brow_up, brow_down, mouth_serious, mouth_focused, mouth_smile, jaw_open`.
 - Kliplar: `pose_sit` (asos), `idle_breath` (loop 4 s), `sway_slow`, `sway_fast` (additive loop), `nod` (additive, 0.4 s), `hands_lap`, `bow_seated` (v1), `bow_stand` (v2, ixtiyoriy).
-- Budjet: ≤ 35k uchburchak (banketka bilan; 30.12 team-lead vazifa kartasi, realizm bosqichi — avval 30k), GLB ≤ 3 MB, 1 SkinnedMesh + bosh, tekstura ≤ 1024²; piano (46k) bilan jami < 100k.
+- Aniqlik (TA bilan 29.12): `bench` — statik node pianist.glb ichida (~2k, budjetdan tashqari), `seat` uning bolasi. Additive kliplar oddiy klip sifatida eksport qilinadi, 0-kadri = `pose_sit`; frontend yuklashda `makeClipAdditive(clip, 0)`. `ik_*`/`pole_*`/`look_target` — `root` bolasi; `tip_*` — `<finger>_03` bolasi. Tos joyi (z ≈ 0.70) oyoq `pedal_sustain` ga yetmasa oldinga suriladi, lekin ustuvorlik — qo'llarning key_021…key_108 ga yetishi.
+- Budjet: ≤ 60k uchburchak, GLB ≤ 6 MB, tekstura ≤ 2048² (30.12, Javlonbek "odamni realroq qil!" — realizm 4; avval 30k → 35k); 1 SkinnedMesh + bosh; FPS ≥ 50 (1080p) QA'da tasdiqlangan.
 
 ## 4. Reaksiya qatlami (`reactions.js`, f(t, seed))
 - Seed = hash(song.title) ⊕ `?seed=`; tasodif per-kadr `Math.random` emas, seed'li value-noise t bo'yicha → seek'da ham bir xil.
