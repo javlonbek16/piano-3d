@@ -1,6 +1,7 @@
 import './style.css';
 import { createScene } from './scene/createScene.js';
 import { ProceduralPiano } from './piano/ProceduralPiano.js';
+import { GltfPiano } from './piano/GltfPiano.js';
 import { KeyAnimator } from './piano/KeyAnimator.js';
 import { songFromMidi } from './midi/loadSong.js';
 import { SongError, checkMidiFile, titleFromFileName } from './midi/midiFile.js';
@@ -10,6 +11,18 @@ import { attachDropZone } from './ui/dropZone.js';
 import { DEFAULT_SONG_ID, findSong, visibleSongs, loadEntry } from './songs/library.js';
 
 /** Kutilgan xato (SongError) — warning, boshqasi — error; UI uchun matn qaytaradi */
+/** ?model=procedural — protsedurali royal; aks holda GLB, yuklanmasa protsedurali fallback */
+async function loadPiano() {
+  if (new URLSearchParams(location.search).get('model') !== 'procedural') {
+    try {
+      return await new GltfPiano().load();
+    } catch (err) {
+      console.warn(`[model] GLB yuklanmadi, protsedurali royal ishlatiladi: ${err.message}`);
+    }
+  }
+  return new ProceduralPiano().load();
+}
+
 const report = (err) => {
   if (err instanceof SongError) console.warn(`[song] ${err.message}`);
   else console.error(err);
@@ -30,8 +43,11 @@ async function main() {
     song = await loadEntry(currentId);
   }
 
-  const piano = await new ProceduralPiano().load();
-  const { renderer, scene, camera, controls } = createScene(document.getElementById('app'), { floorY: piano.floorY });
+  const piano = await loadPiano();
+  const { renderer, scene, camera, controls } = createScene(document.getElementById('app'), {
+    floorY: piano.floorY,
+    cameraLimits: piano.cameraLimits,
+  });
   scene.add(piano.object3D);
 
   const animator = new KeyAnimator(piano);

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-export function createScene(container, { floorY = -0.72 } = {}) {
+export function createScene(container, { floorY = -0.72, cameraLimits = {} } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(container.clientWidth, container.clientHeight);
@@ -30,8 +30,10 @@ export function createScene(container, { floorY = -0.72 } = {}) {
   controls.minDistance = 0.3;
   controls.maxDistance = 4.5;
   controls.maxPolarAngle = Math.PI * 0.42; // klavish va pol sathidan pastga tushmaydi
-  controls.minAzimuthAngle = -Math.PI * 0.45; // ±81°: yon tomondan ko'rish mumkin, orqaga o'tmaydi
-  controls.maxAzimuthAngle = Math.PI * 0.45;
+  // ±81° (model torroq chegara berishi mumkin): yon tomondan ko'rish mumkin, orqaga o'tmaydi
+  const maxAzimuth = cameraLimits.maxAzimuth ?? Math.PI * 0.45;
+  controls.minAzimuthAngle = -maxAzimuth;
+  controls.maxAzimuthAngle = maxAzimuth;
   controls.enablePan = false;
   controls.update();
 
