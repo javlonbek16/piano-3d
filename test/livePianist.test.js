@@ -92,8 +92,11 @@ test('FPP jonli: akkord va kuy — 80 ms dan keyin barmoq uchi o`z klavishida (�
 });
 
 test('FPP: bosh yashiriladi, ko`z nuqtasi klavishlardan ~0.3–0.7 m yuqori-orqada; o`chirsa bosh qaytadi', () => {
+  pianist.update(0, false, 0, 1); // FPP'siz kadr (GLB V'dan oldin yuklangan holat): ko'z hisoblanmaydi
   pianist.setFirstPerson(true);
+  assert.equal(pianist.eyeValid, false, 'ko`z hali hisoblanmagan');
   pianist.update(0, false, 0, 1);
+  assert.equal(pianist.eyeValid, true);
   assert.ok(pianist.rig.head.scale.x < 1e-3, 'bosh kichraytirilmagan');
   const eye = pianist.eyeWorld;
   const c4 = pianist._contact(60, 3, new Vector3());
@@ -104,6 +107,7 @@ test('FPP: bosh yashiriladi, ko`z nuqtasi klavishlardan ~0.3–0.7 m yuqori-orqa
   pianist.update(0, false, 0, 1);
   assert.ok(pianist.eyeWorld.distanceTo(e0) < 0.01);
   pianist.setFirstPerson(false);
+  assert.equal(pianist.eyeValid, false, 'keyingi FPP seansida eski ko`z ishlatilmasin');
   pianist.update(0, false, 0, 1);
   assert.ok(Math.abs(pianist.rig.head.scale.x - pianist.headScale.x) < 1e-9);
 });

@@ -54,6 +54,7 @@ test('FPP (BUG-6): kamera qotiriladi — qo`llar/bosh qimirlasa ham ekrandagi nu
     layout: { y: { 60: 0.75 }, z: { 60: 0.1 } },
     live: { chestX: 0 },
     eyeWorld: new Vector3(0, 1.25, 0.55),
+    eyeValid: true,
     handsX: [-0.2, 0.2],
   };
   const fpp = new FppView({ camera, controls, piano: { getKey: () => null }, getPianist: () => pianist });
@@ -73,4 +74,38 @@ test('FPP (BUG-6): kamera qotiriladi — qo`llar/bosh qimirlasa ham ekrandagi nu
   fpp.enter();
   fpp.update(1 / 60);
   assert.ok(camera.position.distanceTo(pianist.eyeWorld) < 1e-9);
+});
+
+test('FPP (review): GLB V`dan keyin yuklansa — ko`z hisoblanmaguncha qotirilmaydi, keyin ko`z nuqtasida qotadi', () => {
+  const camera = new PerspectiveCamera(40, 1.6, 0.02, 50);
+  const controls = { enabled: true, target: new Vector3(), update() {} };
+  // Pianist.update firstPerson=false bilan o'tgan kadr: ready, lastUpdateT bor, eyeWorld hali (0,0,0)
+  const pianist = {
+    ready: true,
+    lastUpdateT: 0,
+    firstPerson: false,
+    eyeValid: false,
+    setFirstPerson(on) {
+      if (this.firstPerson !== !!on) this.eyeValid = false;
+      this.firstPerson = !!on;
+    },
+    layout: { y: { 60: 0.75 }, z: { 60: 0.1 } },
+    live: { chestX: 0 },
+    eyeWorld: new Vector3(),
+    handsX: [0, 0],
+  };
+  const fpp = new FppView({ camera, controls, piano: { getKey: () => null }, getPianist: () => pianist });
+  fpp.enter();
+  fpp.update(1 / 60);
+  assert.equal(pianist.firstPerson, true);
+  assert.ok(camera.position.length() > 0.1, 'kamera dunyo boshida qotdi');
+  // Keyingi kadr: Pianist.update FPP rejimida ko'zni hisobladi
+  pianist.eyeWorld.set(0, 1.25, 0.55);
+  pianist.eyeValid = true;
+  fpp.update(1 / 60);
+  assert.ok(camera.position.distanceTo(pianist.eyeWorld) < 1e-9);
+  const pos = camera.position.clone();
+  pianist.eyeWorld.set(0.1, 1.2, 0.5);
+  fpp.update(1 / 60);
+  assert.ok(camera.position.distanceTo(pos) < 1e-9, 'qotgandan keyin surildi');
 });

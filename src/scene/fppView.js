@@ -82,7 +82,9 @@ export class FppView extends EventTarget {
     // Pianinochi keyin yuklangan bo'lsa — boshi ham yashirilsin
     if (pianist && !pianist.firstPerson) pianist.setFirstPerson(true);
     if (!this._locked) {
-      if (pianist?.ready && pianist.lastUpdateT !== null) {
+      // eyeValid: ko'z shu FPP seansida pianist.update'da hisoblangan (GLB V'dan keyin yuklansa, birinchi kadrda
+      // eyeWorld hali (0,0,0) — u bilan qotirilmaydi; review HIGH)
+      if (pianist?.ready && pianist.eyeValid) {
         // Ko'z — FPP'ga kirgan paytdagi ko'zlar o'rtasi; qarash — torso markazi ro'parasidagi C4 tegish chizig'i
         const L = pianist.layout;
         this.pos.copy(pianist.eyeWorld);

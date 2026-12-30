@@ -81,6 +81,7 @@ export class Pianist {
     // FPP: bosh (soch, ko'z bilan) yashiriladi; eyeWorld — ko'zlar o'rtasi (bosh yashirilishidan oldin), handsX — [L, R]
     this.firstPerson = false;
     this.eyeWorld = new THREE.Vector3();
+    this.eyeValid = false; // eyeWorld joriy FPP seansida kamida bir marta hisoblandi (GLB kech yuklansa — hali yo'q)
     this.handsX = [0, 0];
   }
 
@@ -243,6 +244,7 @@ export class Pianist {
 
   /** FPP: bosh yashiriladi (keyingi update'dan) */
   setFirstPerson(on) {
+    if (this.firstPerson !== !!on) this.eyeValid = false; // har yangi FPP seansida ko'z qayta hisoblansin
     this.firstPerson = !!on;
     if (!on && this.rig) this.rig.head.scale.copy(this.headScale);
   }
@@ -342,6 +344,7 @@ export class Pianist {
       const [eL, eR] = this.rig.eyes;
       this.rig.head.updateMatrixWorld(true);
       worldPos(eL, this.eyeWorld).add(worldPos(eR, _v)).multiplyScalar(0.5);
+      this.eyeValid = true;
       this.rig.head.scale.setScalar(1e-4);
       this.rig.head.updateMatrixWorld(true);
     }
