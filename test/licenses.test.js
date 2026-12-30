@@ -38,3 +38,13 @@ test('litsenziyalar: jadval qatori to`g`ri ajratiladi, sarlavha/ajratgich/bo`sh 
     { group: 'Kuylar', title: 'X', author: 'Y', license: 'CC0', licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/', url: undefined },
   ]);
 });
+
+test('litsenziya havolasi: CC BY[-SA] X.Y umumiy qoida bilan, CC0 jadvaldan, noma`lum — undefined', async () => {
+  const { licenseUrl } = await import('../src/ui/licensesData.js');
+  assert.equal(licenseUrl('CC BY 2.5'), 'https://creativecommons.org/licenses/by/2.5/');
+  assert.equal(licenseUrl('CC BY-SA 2.0'), 'https://creativecommons.org/licenses/by-sa/2.0/');
+  assert.equal(licenseUrl('CC BY-SA 4.0'), 'https://creativecommons.org/licenses/by-sa/4.0/');
+  assert.equal(licenseUrl('CC0'), 'https://creativecommons.org/publicdomain/zero/1.0/');
+  assert.equal(licenseUrl('Public Domain'), undefined);
+  assert.equal(licenseUrl('CC BY-NC 3.0'), undefined);
+});

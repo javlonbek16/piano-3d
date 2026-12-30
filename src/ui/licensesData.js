@@ -2,13 +2,14 @@
 // Sof funksiya (DOM/Vite'siz) — node testi shu faylni to'g'ridan-to'g'ri o'qiydi.
 
 const LICENSE_URLS = {
-  'CC BY 3.0': 'https://creativecommons.org/licenses/by/3.0/',
-  'CC BY-SA 2.5': 'https://creativecommons.org/licenses/by-sa/2.5/',
-  'CC BY-SA 3.0': 'https://creativecommons.org/licenses/by-sa/3.0/',
-  'CC BY 4.0': 'https://creativecommons.org/licenses/by/4.0/',
-  'CC BY-SA 4.0': 'https://creativecommons.org/licenses/by-sa/4.0/',
   CC0: 'https://creativecommons.org/publicdomain/zero/1.0/',
 };
+
+/** "CC BY 3.0", "CC BY-SA 2.5"… → creativecommons.org havolasi (umumiy qoida); boshqasi — jadval yoki undefined */
+export function licenseUrl(license) {
+  const m = /^CC (BY(?:-SA)?) (\d\.\d)$/.exec(license ?? '');
+  return m ? `https://creativecommons.org/licenses/${m[1].toLowerCase()}/${m[2]}/` : LICENSE_URLS[license];
+}
 
 const empty = (v) => (v === '' || v === '—' || v === '-' ? undefined : v);
 
@@ -34,7 +35,7 @@ export function parseLicenses(md) {
       title,
       author: empty(author),
       license,
-      licenseUrl: LICENSE_URLS[license],
+      licenseUrl: licenseUrl(license),
       url: link && /^https:\/\//.test(link) ? link : undefined,
     });
   }
