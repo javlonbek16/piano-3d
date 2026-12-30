@@ -9,6 +9,8 @@ import { Player } from './player/Player.js';
 import { createControls, DROPPED_ID } from './ui/controls.js';
 import { attachDropZone } from './ui/dropZone.js';
 import { DEFAULT_SONG_ID, findSong, visibleSongs, loadEntry } from './songs/library.js';
+import { Pianist } from './pianist/Pianist.js';
+import { hashString } from './pianist/reactions.js';
 
 /** Kutilgan xato (SongError) — warning, boshqasi — error; UI uchun matn qaytaradi */
 /** ?model=procedural — protsedurali royal; aks holda GLB, yuklanmasa protsedurali fallback */
@@ -54,6 +56,23 @@ async function main() {
   animator.setSong(song);
   const player = new Player(song);
 
+  // Pianinochi: ?pianist=0 — pianist.glb umuman so'ralmaydi (rollback). Yuklanmasa — warn, piano avvalgidek ishlaydi.
+  // Yuklash kutilmaydi: piano/ovoz darhol tayyor, pianinochi kelgach sahnaga qo'shiladi.
+  let pianist = null;
+  const params = new URLSearchParams(location.search);
+  if (params.get('pianist') !== '0') {
+    const seedParam = params.get('seed');
+    const seed = seedParam == null ? 0 : Number.isFinite(Number(seedParam)) ? Number(seedParam) | 0 : hashString(seedParam);
+    const p = new Pianist(piano, { seed });
+    p.load()
+      .then(() => {
+        scene.add(p.object3D);
+        p.setSong(player.song);
+        pianist = p;
+      })
+      .catch((err) => console.warn(`[pianist] pianist.glb yuklanmadi, pianinochisiz davom etiladi: ${err.message}`));
+  }
+
   let droppedSong = null;
   let seq = 0; // eng oxirgi tanlov yutadi: kech kelgan eski yuklash e'tiborsiz qoladi
 
@@ -62,6 +81,7 @@ async function main() {
     const resume = player.playing;
     player.setSong(next);
     animator.setSong(next);
+    pianist?.setSong(next);
     currentId = id;
     ui.setSelected(id);
     if (resume) await player.play();
@@ -119,7 +139,10 @@ async function main() {
   attachDropZone({ onFile: loadFile });
 
   renderer.setAnimationLoop(() => {
-    animator.update(player.getVisualTime(), player.fromTime);
+    // Yagona soat: klavish va pianinochi bitta t dan (pauzada klavish dam holatida, pianinochi t da qotadi)
+    const t = player.getTime();
+    animator.update(player.playing ? t : null, player.fromTime);
+    pianist?.update(t, player.playing, player.fromTime, player.rate);
     controls.update();
     ui.update();
     renderer.render(scene, camera);
@@ -151,6 +174,29 @@ async function main() {
       get activeVoices() {
         return player.engine?.activeVoices ?? 0;
       },
+    };
+    // Pianinochi (QA docs/qa/pianist-checklist.md): hand 'L' | 'R', finger 1..5
+    window.__pianist = {
+      get ready() {
+        return !!pianist?.ready;
+      },
+      tipWorld: (hand, finger) => pianist?.tipWorld(hand, finger) ?? null, // → [x, y, z]
+      activeFinger: (midi) => pianist?.activeFinger(midi) ?? null, // → {hand, finger} | null (joriy t da)
+      morph: (name) => pianist?.morphW[name] ?? null, // → 0..1
+      clip: (name) => pianist?.clipWeight(name) ?? null, // → og'irlik
+      get updateMs() {
+        return pianist?.updateMs ?? null; // oxirgi kadr
+      },
+      get lastUpdateT() {
+        return pianist?.lastUpdateT ?? null;
+      },
+      get dropped() {
+        return pianist?.dropped ?? null; // vizual tashlangan notalar
+      },
+      get plan() {
+        return pianist?.plan ?? null; // { hand[i], finger[i], hands[h].seg* }
+      },
+      pianist: () => pianist,
     };
   }
 }
