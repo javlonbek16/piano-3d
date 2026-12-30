@@ -168,7 +168,9 @@ function hugeDurationMidi() {
 
 test('review: davomiyligi > 2 soat kuy — SongError(long), xotira portlamaydi; 2 soatgacha — qabul', async () => {
   await assert.rejects(songFromMidi(hugeDurationMidi(), 'katta'), (e) => e instanceof SongError && e.reason === 'long' && /2 soat/.test(e.message));
-  await assert.rejects(loadSong({ notes: [{ midi: 60, time: 7201, dur: 1, vel: 0.5 }], pedals: [] }), (e) => e.reason === 'long');
+  // Nit (QA): limitga yaqin davomiylik "(2.0 soat), limit 2 soat" emas, aniq s:dd:ss
+  await assert.rejects(loadSong({ notes: [{ midi: 60, time: 7201, dur: 1, vel: 0.5 }], pedals: [] }), (e) => e.reason === 'long' && e.message.includes('(2:00:02)') && !e.message.includes('2.0 soat'));
+  await assert.rejects(loadSong({ notes: [{ midi: 60, time: 7199.5, dur: 0.6, vel: 0.5 }], pedals: [] }), (e) => e.message.includes('(2:00:01)'));
   await assert.rejects(loadSong({ duration: 1e12, notes: [{ midi: 60, time: 0, dur: 1, vel: 0.5 }], pedals: [] }), (e) => e.reason === 'long');
   const ok = await loadSong({ notes: [{ midi: 60, time: 7000, dur: 1, vel: 0.5 }], pedals: [] });
   assert.equal(ok.duration, 7001);

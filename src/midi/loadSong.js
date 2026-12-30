@@ -8,7 +8,13 @@ const HI = 108;
 const MIN_DUR = 0.03;
 const SAME_START_S = 0.001; // bir xil balandlik shu oraliqda boshlansa — bitta nota (Player'ga zichlik bombasi yetmasin)
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
-const fmtDuration = (s) => (s < 360000 ? `${(s / 3600).toFixed(1)} soat` : `${Math.round(s / 86400).toLocaleString('en-US')} kun`);
+// 100 soatgacha — s:dd:ss (limitga yaqin 7201 s ham "2:00:01" ko'rinsin, "2.0 soat" emas), undan ko'pi — kun
+const pad2 = (n) => String(n).padStart(2, '0');
+const fmtDuration = (s) => {
+  if (s >= 360000) return `${Math.round(s / 86400).toLocaleString('en-US')} kun`;
+  const t = Math.ceil(s); // pastga yaxlitlansa limitdan oshgan kuy "2:00:00" ko'rinardi
+  return `${Math.floor(t / 3600)}:${pad2(Math.floor(t / 60) % 60)}:${pad2(t % 60)}`;
+};
 
 /**
  * Noto'g'ri qiymatlar: diapazondan tashqari nota/vaqt — tashlanadi; dur/vel — chegaralanadi.
