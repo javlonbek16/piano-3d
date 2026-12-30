@@ -32,6 +32,20 @@ const smooth = (x) => {
   return c * c * (3 - 2 * c);
 };
 
+/** Oq klavish indeksi (kasr) → world x: layout'dagi oq klavishlar x bo'yicha chiziqli interpolyatsiya */
+export function makeXOfW(layout) {
+  const wx = [];
+  for (let m = layout.lo; m <= layout.hi; m++) if (!layout.black[m]) wx.push(layout.x[m]);
+  const a = Float64Array.from(wx);
+  const n = a.length;
+  return (w) => {
+    if (w <= 0) return a[0] + w * (a[1] - a[0]);
+    if (w >= n - 1) return a[n - 1] + (w - n + 1) * (a[n - 1] - a[n - 2]);
+    const i = Math.floor(w);
+    return a[i] + (w - i) * (a[i + 1] - a[i]);
+  };
+}
+
 /** arr ichida arr[i] ≤ v bo'lgan oxirgi indeks (yo'q bo'lsa −1) */
 export function lastLE(arr, n, v) {
   let lo = 0;
@@ -62,10 +76,7 @@ export class HandMotion {
     this.layout = layout;
     this.chestX = chestX;
     this.restCenter = restCenter;
-    // Oq klavishlar x (w → world x chiziqli interpolyatsiya)
-    const wx = [];
-    for (let m = layout.lo; m <= layout.hi; m++) if (!layout.black[m]) wx.push(layout.x[m]);
-    this.whiteX = Float64Array.from(wx);
+    this.xOfW = makeXOfW(layout);
 
     this.hands = [0, 1].map((h) => this._buildHand(plan.hands[h], plan, h));
     this.out = {
@@ -73,16 +84,6 @@ export class HandMotion {
       torsoLean: 0, // −1 … 1: −X (bas) yoki +X (diskant) tomonga og'ish ulushi
       torsoTurn: 0, // −1 … 1: qo'llar o'rtasiga burilish ulushi
     };
-  }
-
-  /** Oq klavish indeksi (kasr) → world x */
-  xOfW(w) {
-    const a = this.whiteX;
-    const n = a.length;
-    if (w <= 0) return a[0] + w * (a[1] - a[0]);
-    if (w >= n - 1) return a[n - 1] + (w - n + 1) * (a[n - 1] - a[n - 2]);
-    const i = Math.floor(w);
-    return a[i] + (w - i) * (a[i + 1] - a[i]);
   }
 
   _buildHand(hp, plan, h) {
