@@ -9,7 +9,9 @@
     "preview": "vite preview",
     "test": "node --test test/*.test.js",
     "gen:bach": "node scripts/gen-bach-prelude.mjs",
-    "gen:songs": "node scripts/gen-arrangements.mjs"
+    "gen:songs": "node scripts/gen-arrangements.mjs",
+    "fetch:mutopia": "node tools/fetch-mutopia.mjs",
+    "check:songs": "node scripts/check-songs.mjs"
   },
   "dependencies": {
     "@tonejs/midi": "^2.0.28",
