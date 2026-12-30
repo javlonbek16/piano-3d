@@ -8,10 +8,10 @@ export const WRIST_Y = 0.01; // erkin barmoqlar klavishdan ~1–2.5 sm yuqorida
 // Tegish nuqtasi klavish old qirrasidan (m). Bosh barmoq qisqa (rig: dam holatida uchi qolganlardan ~7 sm orqada) —
 // u old qirraga yaqinroq bosadi, aks holda har bosh barmoq notasida qo'l 5–6 sm oldinga "sakraydi".
 export const CONTACT_BEHIND = { white: 0.035, black: 0.012, thumbWhite: 0.015, thumbBlack: 0.006 };
-// Keng oraliqda (oktava) chetki barmoq klavish ichida qo'l markaziga qarab ≤ 6 mm (qora ≤ 3 mm) suriladi —
-// uch baribir klavish yuzasida, lekin qo'l cho'zilishi kamayadi. Piano obyekti aylantirilmagan deb olinadi (x = pivot x).
+// Keng oraliqda (oktava) chetki barmoq oq klavish ichida qo'l markaziga qarab ≤ 6 mm suriladi —
+// uch baribir klavish yuzasida, lekin qo'l cho'zilishi kamayadi. Qora klavish tor (±5 mm) — surilmaydi (BUG-4). Piano obyekti aylantirilmagan deb olinadi (x = pivot x).
 export const STRETCH_FREE = 0.035; // qo'l markazidan shu masofagacha surilmaydi (m)
-export const STRETCH_SHIFT = { white: 0.006, black: 0.003 };
+export const STRETCH_SHIFT = { white: 0.006, black: 0 };
 
 const _cur = new Vector3();
 const _prev = new Vector3();

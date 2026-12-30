@@ -11,10 +11,12 @@ export const FINGERS = ['thumb', 'index', 'middle', 'ring', 'pinky'];
 export const SIDES = ['L', 'R'];
 export const TORSO_MAX = (10 * Math.PI) / 180;
 export const BEND_MAX = (8 * Math.PI) / 180; // chetki oktavada oldinga egilish
+export const HAND_YAW_MAX = (4 * Math.PI) / 180; // kaft burilishi (BUG-4)
 export const CLAVICLE_MAX = (15 * Math.PI) / 180; // yelka (clavicle) nishonga cho'ziladi
 const CCD_ITER = 16;
 const CCD_TOL = 0.001; // m
-const IK_PASSES = 3; // bilak qoldiq bo'yicha 2 marta suriladi
+// Bilak qoldiq bo'yicha ≤ 5 marta suriladi (BUG-4: 3 o'tishda keng oraliq yaqinlashmasdi); qoldiq < 1 mm — erta to'xtaydi
+const IK_PASSES = 6;
 const X = new Vector3(1, 0, 0);
 const Z = new Vector3(0, 0, 1); // torso og'ish o'qi (world)
 const UP = new Vector3(0, 1, 0);
@@ -289,7 +291,11 @@ export class PianistRig {
     arm.upper.updateMatrixWorld(true);
   }
 
-  /** Kaft: dam yo'nalishi (root bo'yicha) + bilak burilishining yarmi (world Y atrofida) — sinmagan bilak */
+  /**
+   * Kaft: dam yo'nalishi (root bo'yicha) + bilak burilishining choragi, ≤ ±4° (world Y atrofida).
+   * BUG-4: avval yarmi (20–25°) edi — kaft klaviaturaga qiya, 1–5 barmoq oralig'i x bo'yicha qisqarib oktavada
+   * chetki barmoqlar qo'shni klavishga tushardi. Barmoqlar klaviaturaga deyarli tik (TA taklifi: ≤ ±10°).
+   */
   _orientHand(arm) {
     worldQuat(this.root, _q);
     worldPos(arm.fore, _a);
@@ -297,7 +303,7 @@ export class PianistRig {
     _e.copy(arm.foreDir).applyQuaternion(_q).setY(0);
     _g.copy(_b).sub(_a).setY(0);
     let yaw = 0;
-    if (_e.lengthSq() > 1e-8 && _g.lengthSq() > 1e-8) yaw = signedAngle(_e.normalize(), _g.normalize(), UP) * 0.5;
+    if (_e.lengthSq() > 1e-8 && _g.lengthSq() > 1e-8) yaw = clamp(signedAngle(_e.normalize(), _g.normalize(), UP) * 0.25, -HAND_YAW_MAX, HAND_YAW_MAX);
     // Kerakli world aylanish: Ry(yaw) · rootQ · handRel; mahalliy = P⁻¹ · kerakli
     _q2.setFromAxisAngle(UP, yaw).multiply(_q).multiply(arm.handRel);
     worldQuat(arm.fore, _pq);

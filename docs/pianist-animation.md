@@ -13,7 +13,7 @@ Asos: decisions.md 29.12 — Javlonbek: to'liq odam Blender'da noldan, "har xil 
 
 ## 2. Ijro algoritmi (`src/pianist/`, piano audio'ni bilmaydi — faqat `t` va Song oladi)
 - **Holat = f(t)**: Song yuklanganda bir marta `plan(song)` → har nota uchun {hand, finger, handPos segmenti}. Kadrda faqat `update(t)`; seek/pauza/tempo bepul. setTimeout yo'q, yagona soat `player.getTime()` (keyAnimator bilan bir xil).
-- **Qo'llarga bo'lish**: bir vaqtdagi notalar (±30 ms) guruhi; har guruh joriy qo'l pozitsiyasi yaqinroq qo'lga, LH.x < RH.x; qo'l oralig'i ≤ 10 oq klavish, ≤ 5 nota. Ortiqchasi — vizual tashlanadi (ovoz baribir chalinadi).
+- **Qo'llarga bo'lish**: bir vaqtdagi notalar (±30 ms) guruhi; har guruh joriy qo'l pozitsiyasi yaqinroq qo'lga, LH.x < RH.x; qo'l oralig'i ≤ oktava (8 oq klavish, BUG-4 30.12: avval 10), ≤ 5 nota. Ortiqchasi — vizual tashlanadi (ovoz baribir chalinadi).
 - **Barmoq (har qo'l, Viterbi DP, 5 holat, O(N·25))**: narx = pozitsiya almashtirish + qora klavishda 1/5-barmoq jarimasi + kesishish (faqat 1-barmoq 3/4 ostidan, yo'nalish bo'yicha) + oraliqning barmoq juftiga mosligi. Akkord: balandlik bo'yicha tartiblab 1→5 (LH teskari).
 - **Pozitsiya almashtirish**: keyingi nota yetmasa — sakrash oldingi nota qo'yilganda yoki `onset − 150 ms` dan boshlanadi, bilak 2–4 sm ko'tarilib yoy bo'ylab; oraliq < 60 ms — minimal ko'tarilish. Sustain (CC64) bosilgan bo'lsa barmoq notani erta qo'yib ketishi mumkin.
 - **Tegish vaqti**: barmoq `[time − a, time]` da tushadi (a = 120 ms pp … 60 ms ff, ko'tarilish balandligi velocity bilan), `t = note.time` da klavish yuzasiga tegadi; bosilish davomida uchi klavish pivot'iga biriktiriladi (birga tushadi), `time + dur` da ko'tariladi. Tempo 200 % da a ≥ 40 ms clamp.

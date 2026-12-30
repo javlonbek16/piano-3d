@@ -9,7 +9,7 @@
 export const LO = 21;
 export const HI = 108;
 export const GROUP_WINDOW = 0.03; // ±30 ms — QO'SHIQ vaqtida (tempo guruhlashga ta'sir qilmaydi)
-export const MAX_SPAN = 9; // bitta qo'l: ≤ 10 oq klavish (9 qadam)
+export const MAX_SPAN = 7; // bitta qo'l: ≤ oktava (8 oq klavish, 7 qadam) — model kafti undan kengiga yetmaydi (BUG-4)
 export const MAX_NOTES = 5;
 export const MIN_HAND_GAP = 4; // qo'llar markazi orasidagi eng kichik masofa (oq klavish)
 export const COMFORT_SPAN = 5; // qo'l bemalol oladigan oraliq (seksta); kengrog'i — ikkinchi qo'lga berishga intiladi
