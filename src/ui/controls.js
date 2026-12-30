@@ -1,6 +1,7 @@
 // Boshqaruv: kuy tanlash + Play/Pause + seek + tempo (50–200 %) + ovoz (0–100 %). Player bilan faqat public API orqali.
 // Kuyni yuklash/almashtirish main.js'da (onSelect) — bu yerda faqat ko'rinish.
 import { RATE_MIN, RATE_MAX } from '../player/Player.js';
+import { createLicensesButton } from './licenses.js';
 
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -16,6 +17,7 @@ export function createControls(root, player, { songs = [], currentId, onSelect }
     <label class="tempo">Tempo <input type="range" aria-label="Tempo" min="${RATE_MIN * 100}" max="${RATE_MAX * 100}" step="5" value="100" /><output>100 %</output></label>
     <label class="volume">Ovoz <input type="range" aria-label="Ovoz" min="0" max="100" step="1" value="100" /><output>100 %</output></label>
     <span class="status" role="status"></span>`;
+  root.append(createLicensesButton());
   const select = root.querySelector('.song');
   const title = root.querySelector('.title');
   const btn = root.querySelector('.play');
