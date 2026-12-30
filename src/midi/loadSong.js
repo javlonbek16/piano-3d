@@ -1,5 +1,6 @@
 // Song: { title, duration, notes: [{midi, time, dur, vel}], pedals: [{time, value}] } — vaqt soniyada.
 import { SongError, hasMidiHeader } from './midiFile.js';
+import { parseMidi } from './parseMidi.js';
 
 const LO = 21;
 const HI = 108;
@@ -30,29 +31,40 @@ const normalize = (song) => {
   return { title: song.title ?? 'Untitled', notes, pedals, duration: Math.max(song.duration ?? 0, end) };
 };
 
-/** MIDI fayl (ArrayBuffer) → Song. CC64 (sustain) pedals'ga o'tadi. Xato bo'lsa SongError (header | parse | notes). */
+/**
+ * MIDI fayl (ArrayBuffer) → Song. CC64 (sustain) pedals'ga o'tadi. Xato bo'lsa SongError (header | parse | notes).
+ * Brauzerda parse Web Worker'da (katta fayl UI'ni qotirmasin — BUG-3), node testlarida shu oqimda.
+ */
 export async function songFromMidi(buffer, title) {
   if (!hasMidiHeader(buffer)) throw new SongError('header');
-  // @tonejs/midi faqat MIDI fayl kerak bo'lganda yuklanadi (CJS paket: named yoki default eksport)
-  const mod = await import('@tonejs/midi');
-  const Midi = mod.Midi ?? mod.default.Midi;
-  const notes = [];
-  const pedals = [];
-  let midi;
+  let raw;
   try {
-    midi = new Midi(buffer);
-    for (const track of midi.tracks) {
-      if (track.channel === 9) continue; // 10-kanal — zarbli cholg'u, pianinoda chalinmaydi (TZ F3)
-      for (const n of track.notes) notes.push({ midi: n.midi, time: n.time, dur: n.duration, vel: n.velocity });
-      for (const cc of track.controlChanges[64] ?? []) pedals.push({ time: cc.time, value: Math.round(cc.value * 127) });
-    }
+    raw = typeof Worker === 'undefined' ? await parseMidi(buffer) : await parseInWorker(buffer);
   } catch (err) {
     console.warn(`[song] MIDI o'qilmadi: ${err.message}`);
     throw new SongError('parse');
   }
-  const song = normalize({ title: title ?? midi.name, notes, pedals, duration: midi.duration });
+  const song = normalize({ ...raw, title: title ?? raw.title });
   if (!song.notes.length) throw new SongError('notes');
   return song;
+}
+
+// Har parse o'z worker'ida; eskirgan natijani chaqiruvchi (main.js seq) e'tiborsiz qoldiradi.
+// Bu yerda bekor qilinmaydi: fetch'lar ixtiyoriy tartibda tugaydi, "oxirgi kelgan" ≠ "oxirgi tanlangan".
+function parseInWorker(buffer) {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(new URL('./midiWorker.js', import.meta.url), { type: 'module' });
+    worker.onmessage = ({ data }) => {
+      worker.terminate();
+      if (data.error) reject(new Error(data.error));
+      else resolve(data.song);
+    };
+    worker.onerror = (e) => {
+      worker.terminate();
+      reject(new Error(e.message || 'worker xatosi'));
+    };
+    worker.postMessage(buffer);
+  });
 }
 
 /** Song obyekti yoki lokal URL (.json | .mid) → Song. Yo'q .mid fayl — SongError('missing') */
