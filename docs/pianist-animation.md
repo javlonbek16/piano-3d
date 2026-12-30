@@ -25,7 +25,7 @@ Asos: decisions.md 29.12 — Javlonbek: to'liq odam Blender'da noldan, "har xil 
 - Bo'sh nuqtalar (empty): `tip_<finger>_L|R` (uch — uzunlik o'lchovi), `ik_hand_L|R`, `pole_elbow_L|R`, `look_target`; bench ichida `seat`.
 - Shape key (head mesh `pianist_head`, glTF morph target nomlari saqlansin): `blink_L, blink_R, brow_up, brow_down, mouth_serious, mouth_focused, mouth_smile, jaw_open`.
 - Kliplar: `pose_sit` (asos), `idle_breath` (loop 4 s), `sway_slow`, `sway_fast` (additive loop), `nod` (additive, 0.4 s), `hands_lap`, `bow_seated` (v1), `bow_stand` (v2, ixtiyoriy).
-- Budjet: ≤ 30k uchburchak, 1 SkinnedMesh + bosh, tekstura ≤ 1024²; piano (46k) bilan jami < 100k.
+- Budjet: ≤ 35k uchburchak (banketka bilan; 30.12 team-lead vazifa kartasi, realizm bosqichi — avval 30k), GLB ≤ 3 MB, 1 SkinnedMesh + bosh, tekstura ≤ 1024²; piano (46k) bilan jami < 100k.
 
 ## 4. Reaksiya qatlami (`reactions.js`, f(t, seed))
 - Seed = hash(song.title) ⊕ `?seed=`; tasodif per-kadr `Math.random` emas, seed'li value-noise t bo'yicha → seek'da ham bir xil.
