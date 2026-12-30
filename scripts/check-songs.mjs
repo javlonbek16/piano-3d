@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LIBRARY } from '../src/songs/library.js';
 import { songFromMidi, loadSong } from '../src/midi/loadSong.js';
-import { MIDI_MAX_BYTES, MIDI_MAX_NOTES } from '../src/config.js';
+import { MIDI_MAX_BYTES, MIDI_MAX_NOTES, SONG_MAX_SECONDS } from '../src/config.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC = path.join(ROOT, 'public');
@@ -19,7 +19,7 @@ const CATALOG = existsSync(catalogPath) ? JSON.parse(readFileSync(catalogPath, '
 
 const entries = new Map();
 for (const s of LIBRARY) entries.set(s.id, { id: s.id, src: s.src });
-for (const e of CATALOG) if (!entries.has(e.id)) entries.set(e.id, { id: e.id, src: e.file });
+for (const e of CATALOG) if (!entries.has(e.id)) entries.set(e.id, { id: e.id, src: e.file, tempoScale: e.tempoScale });
 
 /** Registrga sezgir mavjudlik: har papka bosqichida nom aynan shunday bo'lishi kerak */
 function existsExact(rel) {
@@ -40,7 +40,7 @@ const fail = (id, msg) => {
 const used = new Set();
 let total = 0;
 let count = 0;
-for (const { id, src } of entries.values()) {
+for (const { id, src, tempoScale } of entries.values()) {
   let warnDropped = 0;
   let warnMerged = 0;
   const warn = console.warn;
@@ -69,6 +69,10 @@ for (const { id, src } of entries.values()) {
       song = await songFromMidi(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), id, { maxNotes: MIDI_MAX_NOTES });
     }
     if (!song.notes.length) fail(id, "nota yo'q");
+    // tempoScale (catalog.json): ilova vaqtlarni shunga bo'ladi — chalinadigan davomiylik ham ≤ 2 soat bo'lsin
+    const k = Number(tempoScale ?? 1);
+    if (!(k >= 0.25 && k <= 4)) fail(id, `tempoScale noto'g'ri: ${tempoScale}`);
+    else if (!(song.duration / k <= SONG_MAX_SECONDS)) fail(id, `tempoScale bilan > 2 soat (${Math.round(song.duration / k)} s)`);
     total += bytes;
     count++;
     const extra = [warnDropped && `tashlandi ${warnDropped}`, warnMerged && `birlashtirildi ${warnMerged}`].filter(Boolean).join(', ');

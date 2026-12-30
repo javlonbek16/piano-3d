@@ -3,6 +3,7 @@
 // default export: node --test ham import attributesiz o'qiydi). Yo'q .mid fayl tanlansa UI'da "Kuy fayli yo'q" chiqadi.
 import { loadSong } from '../midi/loadSong.js';
 import { SongError } from '../midi/midiFile.js';
+import { SONG_MAX_SECONDS } from '../config.js';
 import { normalizeSearch, searchTokens, matchesTokens } from '../searchText.js';
 
 export const LIBRARY = [
@@ -164,7 +165,11 @@ export async function loadEntry(entryOrId) {
   if (!entry) throw new SongError('unknown', String(entryOrId));
   if (typeof entry.src === 'function') return loadSong((await entry.src()).default);
   const song = await loadSong(entry.src, entry.title);
-  return entry.tempoScale ? scaleSongTempo(song, entry.tempoScale) : song;
+  if (!entry.tempoScale) return song;
+  const scaled = scaleSongTempo(song, entry.tempoScale);
+  // normalize 2 soat chegarasini asl tempoda tekshirgan; k < 1 bo'lsa kuy uzayadi — qayta tekshiruv
+  if (!(scaled.duration <= SONG_MAX_SECONDS)) throw new SongError('long');
+  return scaled;
 }
 
 /** Song tempini k marta tezlashtirish (vaqtlar k ga bo'linadi). Yangi obyekt, asl Song o'zgarmaydi */
