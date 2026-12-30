@@ -1,4 +1,4 @@
-# Reliz QA: ~160 kuy, kutubxona UI, prod build, Netlify (qa-engineer, 30.12.2026, v1)
+# Reliz QA: ~160 kuy, kutubxona UI, prod build, Netlify (qa-engineer, 30.12.2026, v1.1 — team-lead qarorlari)
 
 Asos: decisions.md 30.12 (Javlonbek: GitHub public `javlonbek16/piano-3d`, deploy `nj-piano.netlify.app`, Mutopia'dan ~150 MIDI), team-lead 30.12 topshirig'i.
 Egalari: kuylar — frontend-developer-2; kutubxona UI — frontend; build/deploy — devops-engineer.
@@ -23,13 +23,13 @@ Taklif: `npm run check:songs` (masalan `scripts/check-songs.mjs`). U `LIBRARY` n
 - L-4 `LICENSE_URLS` da har bir uchragan versiya bor. Hozir faqat 2.5/3.0/4.0 bor — masalan "CC BY-SA 2.0" havolasiz chiqadi. Skript havolasi yo'q CC qatorni xato deb sanaydi.
 - L-5 Panel 160+ qatorni ko'rsatadi: aylantirish ishlaydi, mobil kenglikda sig'adi, ochilishi ≤ 100 ms, guruhlar tartibi saqlanadi.
 - L-6 6-bo'lim (yuklash ro'yxati) va 5.1 jadvali bir-biriga mos.
-- L-7 Public repo: README'da Salamander (CC BY 3.0) va CC BY-SA MIDI attribution bor. Kod litsenziyasi (LICENSE fayli) — **BA/Javlonbek qarori kerak**.
+- L-7 Public repo: README'da Salamander (CC BY 3.0) va CC BY-SA MIDI attribution bor. Kod litsenziyasi — **qaror (30.12): Javlonbek tanlaguncha LICENSE fayli qo'yilmaydi** (barcha huquqlar himoyalangan). Tekshiriladi: push'da LICENSE fayli yo'q.
 
 ## U. Kutubxona UI (qidiruv, guruhlash, keyingi/tasodifiy)
 - U-1 Qidiruv: registrdan va diakritikadan mustaqil (Für ↔ fur, Gymnopédie ↔ gymnopedie, Chopin ↔ Shopen?). O'zbekcha apostrof (o' / oʻ / o‘) bir xil topiladi. Natija yo'q bo'lsa tushunarli holat ko'rsatiladi.
 - U-2 Qidiruv maydonida yozish nota chalmaydi, sustain bermaydi, V bilan FPP'ni yoqmaydi (isTypingTarget / closest input). Esc qidiruvni tozalaydi yoki yopadi, lekin pleyerni to'xtatmaydi.
 - U-3 Guruhlash (kompozitor/davr): har kuy aynan bitta guruhda, guruhlar ichida tartib barqaror, bo'sh guruh yo'q, yashirin `test` ko'rinmaydi.
-- U-4 Keyingi: ro'yxat tartibida (qidiruv filtri qo'llansa — filtr ichida), oxiridan keyin aylanadi yoki o'chadi (qaror). Kuy oxirida avtomatik keyingisiga o'tishi — **qaror kerak**.
+- U-4 Keyingi: ro'yxat tartibida (qidiruv filtri qo'llansa — filtr ichida), oxiridan keyin aylanadi yoki o'chadi (qaror). Kuy oxirida avtomatik keyingisiga o'tadi — **qaror (team-lead, 30.12): toggle bilan, default YOQIQ**. Tekshiriladi: toggle o'chiq bo'lsa kuy oxirida to'xtaydi; yoqiq bo'lsa keyingi kuy o'zi boshlanadi (pianinochi ta'zimi bilan to'qnashmaydi, osilgan nota yo'q); toggle holati UI bilan mos; kuy oxirida qo'lda seek yoki pauza qilinsa ortiqcha o'tish bo'lmaydi.
 - U-5 Tasodifiy: joriy kuyni qayta tanlamaydi; 50 marta bosilganda taqsimot bir tekisga yaqin; filtrga bo'ysunadimi — qaror.
 - U-6 Tez ketma-ket keyingi/tasodifiy (10× < 1 s): faqat oxirgi tanlangan kuy chaladi, eski yuklash kechroq kelsa uni bosib ketmaydi (AC-12 poygasi), osilgan nota yo'q, pianinochi rejasi joriy kuyga mos.
 - U-7 Chalayotganda tanlash, pauza va seek — oldingi AC-12 xulqi saqlanadi. `?song=<id>` havolasi ishlaydi, noma'lum id — standart kuy va xabar.
@@ -44,7 +44,11 @@ Taklif: `npm run check:songs` (masalan `scripts/check-songs.mjs`). U `LIBRARY` n
 - P-3 Worker'lar prod'da ishlaydi: `schedulerWorker.js` va `midiWorker.js` (`new URL(..., import.meta.url)`), konsolda Worker xatosi yo'q. Katta MIDI drop'da ham tekshiriladi.
 - P-4 `licenses.md?raw` dist'ga kirgan, panel to'liq.
 - P-5 GLB, sample'lar, model fallback (`?model=procedural`, `?pianist=0`) prod'da ishlaydi.
-- P-6 DEV hook'lar (`window.__piano`, `__pianist`, `__fpp`, `__userPlay`) prod'da **yo'q**. Shu sababli QA harness'lari prod'da ishlamaydi. **Taklif**: `vite build --mode qa` (hook'lar faqat `qa` rejimida) yoki P-bo'limini qo'lda smoke + konsol tekshiruvi bilan qilish.
+- P-6 DEV hook'lar (`window.__piano`, `__pianist`, `__fpp`, `__userPlay`) prod'da **yo'q**. Shu sababli QA harness'lari prod'da ishlamaydi. **Qaror (30.12): hook'lar faqat alohida `vite build --mode qa` build'ida yoqiladi; prod deploy'ga KIRMAYDI.** Tekshiriladi:
+  - prod `dist/` da `grep -r '__pianist\|__piano\|__fpp\|__userPlay'` natijasi 0 ta;
+  - prod `vite preview` da `window.__piano` va boshqalar `undefined`;
+  - jonli saytda (E) ham shu;
+  - `--mode qa` build'da hook'lar bor va QA harness'lari ishlaydi.
 - P-7 Sahifa yangilanganda va `?song=` deep-link bilan ochilganda 404 yo'q (base `/`, vite.config yo'q).
 - P-8 Source map: dist'ga kiradimi — qaror (public repo bo'lgani uchun xavf past).
 
