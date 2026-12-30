@@ -203,6 +203,12 @@ export function createLibraryPanel({ songs, onSelect }) {
     if (isPrintable(e) || e.key === 'Backspace') search.focus();
   }
 
+  // Modal ochiqligida orqa fon (sahna, boshqaruv paneli) inert: Tab fokusni u yerga olib chiqmaydi,
+  // demak V/nota tugmalari va Keyingi/Tasodifiy panel ortidan ishlamaydi
+  function setBackgroundInert(on) {
+    for (const id of ['app', 'controls']) document.getElementById(id)?.toggleAttribute('inert', on);
+  }
+
   /** returnFocus — yopilganda fokus qaytadigan element (Safari tugmani bosganda unga fokus bermaydi) */
   function openPanel({ currentId: id = null, droppedName: name = null, returnFocus = null } = {}) {
     if (!root) build();
@@ -214,6 +220,7 @@ export function createLibraryPanel({ songs, onSelect }) {
     apply();
     prevFocus = returnFocus ?? document.activeElement;
     root.hidden = false;
+    setBackgroundInert(true);
     document.addEventListener('keydown', onKeyDown, true);
     const cur = visibleRows.find((b) => b.dataset.id === currentId);
     cur?.scrollIntoView({ block: 'center' });
@@ -225,6 +232,7 @@ export function createLibraryPanel({ songs, onSelect }) {
   function closePanel() {
     if (!root || root.hidden) return;
     root.hidden = true;
+    setBackgroundInert(false);
     document.removeEventListener('keydown', onKeyDown, true);
     prevFocus?.focus?.();
     prevFocus = null;

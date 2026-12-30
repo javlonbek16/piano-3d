@@ -120,6 +120,7 @@ async function main() {
   let droppedSong = null;
   let seq = 0; // eng oxirgi tanlov yutadi: kech kelgan eski yuklash e'tiborsiz qoladi
   let pendingId = null; // yuklanayotgan tanlov: tez-tez Keyingi bosilsa undan keyingisiga o'tiladi
+  let settled = 0; // oxirgi tugagan tanlov tokeni; settled !== seq — tanlov/fayl hali yuklanmoqda
 
   // Eski kuy darhol to'xtaydi, klavish/pedal dam holatiga; chalayotgan bo'lsa yangisi boshidan boshlanadi (AC-12)
   const switchTo = async (next, id) => {
@@ -162,6 +163,8 @@ async function main() {
         ui.setStatus(report(err));
       }
       return { ok: false, reason: err.reason ?? 'error', message: err.message };
+    } finally {
+      if (token === seq) settled = token;
     }
   }
 
@@ -188,6 +191,8 @@ async function main() {
     } catch (err) {
       if (token === seq) ui.setStatus(report(err));
       return { ok: false, reason: err.reason ?? 'error', message: err.message };
+    } finally {
+      if (token === seq) settled = token;
     }
   }
 
@@ -207,7 +212,8 @@ async function main() {
   // Avto-keyingi: faqat kuy o'z-o'zidan tugaganda (pauza/seek emas); chalish yangi tanlov hali oxirgisi bo'lsa
   // Fayli yo'q/buzilgan kuy o'tkazib yuboriladi (≤ 3 urinish); orada foydalanuvchi boshqa kuy tanlasa — to'xtaydi
   player.addEventListener('ended', async () => {
-    if (!ui.autoNext) return;
+    // Foydalanuvchi tanlovi (yoki tashlangan fayl) hali yuklanayotgan bo'lsa — uni bosib ketmaymiz
+    if (!ui.autoNext || settled !== seq) return;
     let from = currentId;
     for (let i = 0; i < 3; i++) {
       const id = nextSong(songList(), from);
