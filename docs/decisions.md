@@ -8,3 +8,4 @@ Format: sana · kim · qaror · sabab · qaytarish mumkinmi
 - 29.12 · team-lead · Klaviatura sxemasi TZ bo'yicha, standart velocity 80 (keyin Shift = forte) · BA tavsiyasi · ha
 - 29.12 · team-lead · Tempo diapazoni 50–200 %, maqsad fps ≥ 50 · BA tavsiyasi · ha
 - 29.12 · Javlonbek (team-lead sessiyasida, 29.12: "keraklilarni claude in chrome dan foydalanib modellarni yuklab olsang ham mayli") · Kerakli 3D modellarni Chrome orqali yuklash ruxsat; manba fayllar assets-src/ (git'ga kirmaydi) · ha
+- 29.12 · Javlonbek (team-lead sessiyasida: "bo'ldi maqul A lekin realroq bo'lsin") · 3D model: (b) Blender bpy → GLB, realistik grand royal; technical-artist yollandi · ha
