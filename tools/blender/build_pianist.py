@@ -119,15 +119,15 @@ def hair_texture(mat, W=1024, H=256, seed=7):
         h += np.sin(2 * pi * f * (u + wob * 0.004 * np.sin(2 * pi * v * rng.integers(1, 4) + ph)) + ph) / sqrt(f)
     h = (h - h.min()) / (h.max() - h.min())
     low = 0.5 + 0.5 * np.sin(2 * pi * (u * 7 + v * 0.6) + 1.3) * np.sin(2 * pi * u * 3 + 0.4)
-    col = np.array([0.070, 0.048, 0.033]) * (0.45 + 0.9 * h[..., None]) * (0.8 + 0.35 * low[..., None])
+    col = np.array([0.088, 0.062, 0.044]) * (0.45 + 0.9 * h[..., None]) * (0.8 + 0.35 * low[..., None])
     # soch chizig'i: qobiqning pastki ~9 % (UV v) tolalar bo'ylab siyraklashadi (MASK) — qattiq qirra yo'qoladi
     vu = 1.0 - v                                           # rgba[::-1] tufayli: UV v = 1 - v
     fine = np.zeros((1, W))
     for _ in range(40):
         fine = fine + np.sin(2 * pi * rng.integers(180, 420) * u + rng.random() * 2 * pi)
     fine = (fine - fine.min()) / (fine.max() - fine.min())
-    edge = np.clip(vu / 0.035, 0, 1) * (0.45 + 1.1 * fine)
-    alpha = np.where(vu > 0.035, 1.0, np.clip(edge, 0, 1))
+    edge = np.clip(vu / 0.06, 0, 1) ** 1.5 * (0.45 + 1.1 * fine)
+    alpha = np.where(vu > 0.06, 1.0, np.clip(edge, 0, 1))
     rgba = np.concatenate([np.clip(col, 0, 1), alpha[..., None] * np.ones((H, W, 1))], 2)
     img = bpy.data.images.new('pianist_hair_color', W, H, alpha=True)
     img.pixels.foreach_set(rgba[::-1].astype(np.float32).ravel())
@@ -237,12 +237,12 @@ def hair_atlas(mat, seed=5):
     v = yy / (Hb - 1)
     th, vc = shape(u)
     edge = smooth(th / 2 + 0.06, th / 2 - 0.08, np.abs(v - vc)) * smooth(0.0, 0.06, u) * smooth(1.0, 0.86, u)
-    acc[:Hb] = np.clip(bacc * 1.5, 0, 1) * edge
+    acc[:Hb] = np.clip(bacc * 1.05, 0, 1) * edge
     lum[:Hb] = acc[:Hb] * 1.5
     alpha = np.clip(acc * 1.6, 0, 1)
     br = np.where(acc > 1e-4, lum / np.maximum(acc, 1e-4), 1.0)
     br = np.round(br * 8) / 8                                   # 8 pog'ona — PNG siqilishi uchun
-    base = np.array([0.090, 0.062, 0.044])                     # sRGB, to'q jigarrang-qora
+    base = np.array([0.112, 0.080, 0.058])                     # sRGB, to'q jigarrang
     col = base * np.clip(br, 0.5, 1.6)[..., None]
     rgba = np.concatenate([np.clip(col, 0, 1), alpha[..., None]], 2)
     img = bpy.data.images.new('pianist_hair_atlas', N, N, alpha=True)
@@ -1396,7 +1396,7 @@ def head_normal(th, z):
 
 
 HAIRLINE = ([0, 20, 35, 48, 58, 66, 72, 80, 86, 93, 100, 106, 112, 120, 135, 150, 180],
-            [0.100, 0.097, 0.091, 0.087, 0.071, 0.044, 0.016, 0.012, 0.024, 0.034, 0.036, 0.028, 0.011, -0.004, -0.026, -0.038, -0.045])
+            [0.100, 0.097, 0.091, 0.087, 0.071, 0.046, 0.024, 0.021, 0.028, 0.034, 0.036, 0.028, 0.011, -0.004, -0.026, -0.038, -0.045])
 
 
 def hairline_z(deg):
@@ -1407,7 +1407,7 @@ def shell_off(ZZ, D, VV):
     """soch qobig'ining terdan balandligi (m). Kartalar qalinlik beradi — qobiq yupqaroq, cheti silliq ko'tariladi."""
     full = 0.0040 + 0.0035 * smooth(0.03, 0.12, ZZ) + 0.0015 * smooth(120, 170, D) * smooth(0.05, -0.02, ZZ)
     full += 0.0030 * smooth(0.085, 0.125, ZZ) * smooth(60, 5, D)
-    full -= 0.0015 * smooth(75, 95, D) * smooth(0.06, 0.02, ZZ)
+    full -= 0.0022 * smooth(55, 70, D) * smooth(110, 95, D) * smooth(0.07, 0.03, ZZ)
     return 0.0013 + full * smooth(0.0, 0.28, VV)        # qirra alfa (MASK) bilan belgilanadi, teri bilan kesishmaydi
 
 
@@ -1501,9 +1501,13 @@ def build_hair_cards(n_cards=560, seed=17):
         p, n = S[ri].copy(), Ns[ri]
         d0, z0 = Df[ri], Zf[ri]
         top = float(smooth(0.06, 0.11, z0))
-        L = (0.032 + 0.045 * top) * (0.75 + 0.5 * rng.random())
-        w = (0.014 + 0.008 * top) * (0.8 + 0.5 * rng.random())
-        lift = 0.0004 + 0.0016 * rng.random() * (0.4 + 0.6 * top)
+        # chakka va quloq usti: kartalar yupqa, kalta, teriga yaqin (qattiq qora bo'lak bo'lmasin)
+        tmp = float(smooth(50, 66, d0)) * float(smooth(108, 96, d0)) * float(smooth(0.075, 0.045, z0))
+        if tmp > 0.3 and rng.random() < 0.45 * tmp:
+            continue
+        L = (0.032 + 0.045 * top) * (0.75 + 0.5 * rng.random()) * (1 - 0.35 * tmp)
+        w = (0.014 + 0.008 * top) * (0.8 + 0.5 * rng.random()) * (1 - 0.40 * tmp)
+        lift = (0.0004 + 0.0016 * rng.random() * (0.4 + 0.6 * top)) * (1 - 0.6 * tmp)
         col = int(rng.integers(0, 4))
         flipu = rng.random() < 0.5
         pts, nrms, tans = [p], [n], []
@@ -2243,7 +2247,7 @@ def bake_look(body, head):
     zb = 0.0470 + 0.0042 * np.clip(1 - ((ax - 0.033) / 0.028) ** 2, 0, None) - 0.0030 * smooth(0.045, 0.062, ax)
     hh = 0.0050 - 0.0010 * bu
     strands = vnoise3(np.stack([Lh[:, 0] * 1.0, Lh[:, 1], Lh[:, 2] * 0.25], 1), 1800.0, 8)
-    brow = smooth(hh * 1.05, hh * 0.35, np.abs(zz - zb)) * smooth(0.0, 0.10, bu) * smooth(1.0, 0.80, bu) * smooth(0.03, 0.05, yy) * near_head
+    brow = smooth(hh * 1.35, hh * 0.15, np.abs(zz - zb)) ** 1.4 * smooth(0.0, 0.10, bu) * smooth(1.0, 0.80, bu) * smooth(0.03, 0.05, yy) * near_head
     brow = brow * (0.55 + 0.45 * strands)
     c = c * (1 - 0.85 * brow[:, None]) + np.array([0.028, 0.019, 0.013]) * 0.85 * brow[:, None]
     degv = np.abs(np.degrees(np.arctan2(Lh[:, 0], Lh[:, 1])))
@@ -2263,7 +2267,8 @@ def bake_look(body, head):
     pv = pore[idx] * (1 - nail) * (1 - 0.7 * lip)
     pv = pv * (0.6 + 0.8 * tz.clip(0, 1) + 0.3 * near_head)
     c = c * (1 - 0.10 * pv[:, None])
-    ao_v = AO[idx] ** 0.6
+    neckz = smooth(-0.055, -0.085, zz) * near_head            # bo'yin va bosh pasti: ikki mesh tutashuvi — AO chizig'i bermasin
+    ao_v = np.maximum(AO[idx], 0.85 * neckz) ** 0.6
     tint = ao_v[:, None] + (1 - ao_v[:, None]) * np.array([0.70, 0.55, 0.50])
     c = c * tint
     COL = np.zeros((N, N, 3))
