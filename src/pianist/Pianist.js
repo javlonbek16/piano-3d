@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { plan as makePlan, whiteIndex } from './plan.js';
 import { HandMotion } from './handMotion.js';
+import { LiveHands } from './liveHands.js';
 import { Reactions } from './reactions.js';
 import { PianistRig, worldPos, SIDES } from './ik.js';
 import { PoseDriver, CONTACT_BEHIND } from './pose.js';
@@ -73,6 +74,14 @@ export class Pianist {
     this._breathPhase = 0;
     this._lastWall = null;
     this._endWall = null;
+    // Jonli chalish (FPP): 'live' — qo'llar foydalanuvchi notalari bo'yicha (LiveHands), 'midi' — kuy bo'yicha.
+    // Jonli nota kelganda (kuy chalinmayotganda) 'live' ga o'tadi, kuy boshlansa — 'midi'.
+    this.mode = 'midi';
+    this.live = null;
+    // FPP: bosh (soch, ko'z bilan) yashiriladi; eyeWorld — ko'zlar o'rtasi (bosh yashirilishidan oldin), handsX — [L, R]
+    this.firstPerson = false;
+    this.eyeWorld = new THREE.Vector3();
+    this.handsX = [0, 0];
   }
 
   /** gltf — oldindan yuklangan natija (node testi uchun), bo'lmasa url'dan */
@@ -104,6 +113,8 @@ export class Pianist {
       if (o.isBone) this.bones.push(o);
     });
     this.boneQ = this.bones.map((b) => b.quaternion.clone());
+    this.headScale = this.rig.head.scale.clone();
+    this.live = new LiveHands(this.layout, { restCenter: [whiteIndex(48), whiteIndex(72)], chestX: this.object3D.position.x + GLB_C4_X });
     this.ready = true;
     return this;
   }
@@ -214,6 +225,28 @@ export class Pianist {
     this.reactions = new Reactions(song, this.motion.jumps, this.seed);
   }
 
+  /** Foydalanuvchi notasi (UserPlay 'noteon'): time — performance.now()/1000. Kuy chalinayotganda qo'llar kuyda */
+  liveNoteOn(midi, velocity = 0.63, time = performance.now() / 1000) {
+    if (!this.ready || this._playing) return null;
+    if (this.mode !== 'live') {
+      // Sakrashsiz: qo'llar hozirgi (MIDI pauza) joyidan boshlaydi
+      const hands = this.motion?.out.hands;
+      this.live.reset(hands ? [hands[0].center, hands[1].center] : [whiteIndex(48), whiteIndex(72)]);
+      this.mode = 'live';
+    }
+    return this.live.noteOn(midi, velocity, time);
+  }
+
+  liveNoteOff(midi, time = performance.now() / 1000) {
+    this.live?.noteOff(midi, time);
+  }
+
+  /** FPP: bosh yashiriladi (keyingi update'dan) */
+  setFirstPerson(on) {
+    this.firstPerson = !!on;
+    if (!on && this.rig) this.rig.head.scale.copy(this.headScale);
+  }
+
   get dropped() {
     return this.plan?.dropped ?? 0;
   }
@@ -229,6 +262,12 @@ export class Pianist {
     if (!this.ready) return;
     if (this.song && !this.motion) this.setSong(this.song);
     if (!this.motion) return;
+    this._playing = playing;
+    if (playing && this.mode === 'live') {
+      this.live.allOff(performance.now() / 1000);
+      this.mode = 'midi';
+    }
+    const live = this.mode === 'live';
     const t0 = performance.now();
     const wall = t0 / 1000;
     const dt = this._lastWall == null ? 0 : Math.min(MAX_DT, Math.max(0, wall - this._lastWall));
@@ -243,11 +282,19 @@ export class Pianist {
     } else this._endWall = null;
 
     const r = this.reactions.sample(t, wall, endT, playing);
-    const m = this.motion.sample(t, fromTime, playing, rate);
+    const m = live ? this.live.sample(wall) : this.motion.sample(t, fromTime, playing, rate);
+    if (live) {
+      // Jonli chalishda qo'llar klaviaturada: kuy oxiridagi tizza/ta'zim o'chadi
+      r.lap.weight = r.bow.weight = 0;
+      r.ik = 1;
+    }
+    this.handsX[0] = m.hands[0].x;
+    this.handsX[1] = m.hands[1].x;
 
     // 1) Klip pozasi. Mixer qiymat o'zgarmasa suyakka qayta yozmaydi (PropertyMixer.apply) — shuning uchun
     // oldingi kadrdagi IK/torso o'zgarishlari avval qo'lda tiklanadi: natija oldingi kadrga bog'liq emas.
     for (let i = 0; i < this.bones.length; i++) this.bones[i].quaternion.copy(this.boneQ[i]);
+    this.rig.head.scale.copy(this.headScale); // FPP: oldingi kadrda kichraytirilgan (ko'z nuqtasi to'g'ri chiqsin)
     this._breathPhase = (this._breathPhase + dt * r.breathRate) % 1;
     const breath = this.actions.idle_breath;
     if (breath) this._setClip('idle_breath', this._breathPhase * breath.getClip().duration, 1);
@@ -288,6 +335,14 @@ export class Pianist {
         if (i !== undefined) mesh.morphTargetInfluences[i] = mw[name];
       }
     }
+    // 6) FPP: ko'zlar o'rtasi (kamera uchun), keyin bosh nuqtaga kichraytiriladi — soch/ko'z kamerani to'smaydi
+    if (this.firstPerson) {
+      const [eL, eR] = this.rig.eyes;
+      this.rig.head.updateMatrixWorld(true);
+      worldPos(eL, this.eyeWorld).add(worldPos(eR, _v)).multiplyScalar(0.5);
+      this.rig.head.scale.setScalar(1e-4);
+      this.rig.head.updateMatrixWorld(true);
+    }
     this.updateMs = performance.now() - t0;
   }
 
@@ -302,7 +357,7 @@ export class Pianist {
   activeFinger(midi) {
     if (!this.motion) return null;
     let best = null;
-    this.motion.out.hands.forEach((h, hi) =>
+    (this.mode === 'live' ? this.live.out : this.motion.out).hands.forEach((h, hi) =>
       h.fingers.forEach((fo, fi) => {
         if (fo.midi !== midi || fo.weight <= 0) return;
         if (!best || fo.pressing) best = { hand: SIDES[hi], finger: fi + 1 };
