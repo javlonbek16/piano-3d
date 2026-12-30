@@ -3,7 +3,7 @@
 // getTime() = songAt(ctx.currentTime − outputLatency) — vizual shu vaqtdan hisoblanadi.
 // Tempo o'zgarishi allaqachon rejalangan oyna (horizon) oxiridan kuchga kiradi: rejalangan notalar
 // qayta rejalanmaydi, ovoz kesilmaydi, vizual va audio bir xil moslikdan foydalanadi.
-import { SCHEDULE_AHEAD_S, SCHEDULER_INTERVAL_MS, VISUAL_OFFSET_MS } from '../config.js';
+import { SCHEDULE_AHEAD_S, SCHEDULER_INTERVAL_MS, SCHEDULER_MAX_NOTE_ONS, VISUAL_OFFSET_MS } from '../config.js';
 import { pedalValueAt } from '../midi/loadSong.js';
 
 // Hodisalar tartibi bir vaqtda: pedal → note-off → note-on
@@ -34,7 +34,7 @@ export class Player extends EventTarget {
     this.song = song;
     const ev = [];
     for (const n of song.notes) {
-      ev.push({ type: 'on', time: n.time, midi: n.midi, vel: n.vel });
+      ev.push({ type: 'on', time: n.time, end: n.time + n.dur, midi: n.midi, vel: n.vel });
       ev.push({ type: 'off', time: n.time + n.dur, midi: n.midi });
     }
     for (const p of song.pedals) ev.push({ type: 'pedal', time: p.time, value: p.value });
@@ -102,9 +102,11 @@ export class Player extends EventTarget {
     // Davom ettirishda pedal holatini tiklash
     this.engine.setPedal(64, pedalValueAt(this.song.pedals, this.offset), ctx.currentTime);
     this.fromTime = this.offset;
+    this.carryUntil = -Infinity; // zichlik chegarasi tufayli keyingi tick'ga ko'chirilgan hodisalar chegarasi
     this.cursor = this.events.findIndex((e) => e.time >= this.offset);
     if (this.cursor < 0) this.cursor = this.events.length;
-    this.timing = { events: 0, late: 0, lateMaxMs: 0, tickGapMaxMs: 0, lastTick: performance.now() };
+    // dropped — chalinmay o'tkazilgan (tugash vaqti o'tib ketgan) noteOn'lar, capped — limitga urilgan tick'lar
+    this.timing = { events: 0, late: 0, lateMaxMs: 0, tickGapMaxMs: 0, dropped: 0, capped: 0, lastTick: performance.now() };
     this.playing = true;
     this._tick();
     this.timer = setInterval(() => this._tick(), SCHEDULER_INTERVAL_MS);
@@ -183,8 +185,23 @@ export class Player extends EventTarget {
     tm.lastTick = wall;
     this.horizon = Math.max(this.horizon, this._songAt(now + SCHEDULE_AHEAD_S)); // qo'shiq vaqtida
     const e = this.engine;
+    // Zichlik chegarasi: SCHEDULER_MAX_NOTE_ONS dan ortig'i tashlanmaydi — kursor shu yerda qoladi va keyingi
+    // tick'da (kechikib, max(now, target) da) chalinadi. Shunday ko'chirilgan noteOn'dan faqat tugash vaqti
+    // allaqachon o'tgani tashlanadi (timing.dropped): eshitilmaydigan notani endi chalish ovozni chalkashtiradi,
+    // uning off'i baribir o'tadi. Limitga tegmagan kech notalar (sekin kadr) avvalgidek kech chalinadi.
+    let ons = 0;
     while (this.cursor < this.events.length && this.events[this.cursor].time < this.horizon) {
-      const ev = this.events[this.cursor++];
+      const ev = this.events[this.cursor];
+      if (ev.type === 'on' && ons >= SCHEDULER_MAX_NOTE_ONS) {
+        tm.capped++;
+        this.carryUntil = this.horizon; // shu qo'shiq vaqtigacha qolganlar — ko'chirilgan
+        break;
+      }
+      this.cursor++;
+      if (ev.type === 'on' && ev.time < this.carryUntil && this._ctxAt(ev.end) <= now) {
+        tm.dropped++;
+        continue;
+      }
       const target = this._ctxAt(ev.time);
       // BUG-1: scheduler kechiksa (sekin kadr, band main thread) hodisa o'z vaqtidan keyin chalinadi
       tm.events++;
@@ -193,8 +210,10 @@ export class Player extends EventTarget {
         tm.lateMaxMs = Math.max(tm.lateMaxMs, (now - target) * 1000);
       }
       const at = Math.max(now, target);
-      if (ev.type === 'on') e.noteOn(ev.midi, ev.vel, at);
-      else if (ev.type === 'off') e.noteOff(ev.midi, at);
+      if (ev.type === 'on') {
+        e.noteOn(ev.midi, ev.vel, at);
+        ons++;
+      } else if (ev.type === 'off') e.noteOff(ev.midi, at);
       else e.setPedal(64, ev.value, at);
     }
     if (this._songAt(now) >= this.duration) {

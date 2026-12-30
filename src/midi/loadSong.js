@@ -5,9 +5,14 @@ import { parseMidi } from './parseMidi.js';
 const LO = 21;
 const HI = 108;
 const MIN_DUR = 0.03;
+const SAME_START_S = 0.001; // bir xil balandlik shu oraliqda boshlansa — bitta nota (Player'ga zichlik bombasi yetmasin)
 const fin = (x) => typeof x === 'number' && Number.isFinite(x);
 
-/** Noto'g'ri qiymatlar: diapazondan tashqari nota/vaqt — tashlanadi; dur/vel — chegaralanadi */
+/**
+ * Noto'g'ri qiymatlar: diapazondan tashqari nota/vaqt — tashlanadi; dur/vel — chegaralanadi.
+ * Bir xil midi ±1 ms ichida boshlansa birlashtiriladi (vel — maksimal, oxiri — eng kechi): bitta klavishni
+ * bir vaqtda ikki marta bosib bo'lmaydi, 100k nota delta=0 fayl esa bitta tick'da 100k noteOn berardi.
+ */
 const normalize = (song) => {
   let dropped = 0;
   const notes = [];
@@ -23,12 +28,27 @@ const normalize = (song) => {
   }
   if (dropped) console.warn(`[song] ${dropped} ta noto'g'ri nota tashlandi`);
   notes.sort((a, b) => a.time - b.time || a.midi - b.midi);
+  const last = new Map(); // midi → shu balandlikdagi oxirgi saqlangan nota
+  let merged = 0;
+  const uniq = [];
+  for (const n of notes) {
+    const k = last.get(n.midi);
+    if (k && n.time - k.time <= SAME_START_S + 1e-9) {
+      k.vel = Math.max(k.vel, n.vel);
+      if (n.time + n.dur > k.time + k.dur) k.dur = n.time + n.dur - k.time;
+      merged++;
+      continue;
+    }
+    last.set(n.midi, n);
+    uniq.push(n);
+  }
+  if (merged) console.warn(`[song] bir vaqtda boshlangan ${merged} ta takror nota birlashtirildi`);
   const pedals = (song.pedals ?? [])
     .filter((p) => fin(p.time) && p.time >= 0 && fin(p.value))
     .map((p) => ({ time: p.time, value: Math.min(127, Math.max(0, p.value)) }))
     .sort((a, b) => a.time - b.time);
-  const end = notes.reduce((mx, n) => Math.max(mx, n.time + n.dur), 0);
-  return { title: song.title ?? 'Untitled', notes, pedals, duration: Math.max(song.duration ?? 0, end) };
+  const end = uniq.reduce((mx, n) => Math.max(mx, n.time + n.dur), 0);
+  return { title: song.title ?? 'Untitled', notes: uniq, pedals, duration: Math.max(song.duration ?? 0, end) };
 };
 
 /**

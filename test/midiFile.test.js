@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MAX_MIDI_BYTES, MAX_MIDI_NOTES, SongError, checkMidiFile, hasMidiHeader, titleFromFileName, sizeDetail, countNoteOns } from '../src/midi/midiFile.js';
 import { songFromMidi, loadSong } from '../src/midi/loadSong.js';
+import { parseMidi } from '../src/midi/parseMidi.js';
 
 const MTHD = [0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6];
 const bytes = (arr) => new Uint8Array(arr).buffer;
@@ -100,13 +101,12 @@ test('countNoteOns: meta/sysex running status`ni uzmaydi — parser bilan bir xi
   for (const sep of [META, SYSEX, ESC]) {
     const b = midiBytes(rsAfter(sep, 50));
     assert.equal(countNoteOns(b), 51, `ajratgich ${sep.map((x) => x.toString(16))}`);
-    const song = await songFromMidi(b, 't');
-    assert.equal(song.notes.length, 50); // 51 note-on, 50 note-off → parser 50 juft
+    assert.equal((await parseMidi(b)).notes.length, 50); // 51 note-on, 50 note-off → parser 50 juft
   }
   // 5 baytli VLQ delta: parser 4 baytda to'xtamaydi
   const v = midiBytes([0x00, 0x90, 60, 64, 0x80, 0x80, 0x80, 0x80, 0x00, 60, 0, 0x00, 62, 64, 0x00, 62, 0]);
   assert.equal(countNoteOns(v), 2);
-  assert.equal((await songFromMidi(v, 't')).notes.length, 2);
+  assert.equal((await parseMidi(v)).notes.length, 2);
   // trek oxirida velocity'siz note-on ham sanaladi (yuqori chegara)
   assert.equal(countNoteOns(bytes([...MTHD, 0, 0, 0, 1, 0, 96, 0x4d, 0x54, 0x72, 0x6b, 0, 0, 0, 3, 0x00, 0x90, 60])), 1);
 });
@@ -137,4 +137,23 @@ test('songFromMidi: parse natijasi limitdan oshsa ham SongError(size) — sanagi
   assert.equal(countNoteOns(b), 1);
   await assert.rejects(songFromMidi(b, 't', { maxNotes: 2 }), (e) => e.reason === 'size' && /\/ 3 nota\), limit/.test(e.message));
   assert.equal((await songFromMidi(b, 't', { maxNotes: 3 })).notes.length, 3);
+});
+
+test('normalize: bir xil midi ±1 ms ichida boshlansa birlashadi (vel va oxiri — maksimal), boshqalari saqlanadi', async () => {
+  const notes = [
+    { midi: 60, time: 1, dur: 0.2, vel: 0.3 },
+    { midi: 60, time: 1.0008, dur: 0.5, vel: 0.9 }, // birlashadi: oxiri 1.5008
+    { midi: 60, time: 1, dur: 0.1, vel: 0.5 }, // birlashadi
+    { midi: 64, time: 1, dur: 0.2, vel: 0.4 }, // boshqa balandlik — alohida
+    { midi: 60, time: 1.002, dur: 0.2, vel: 0.6 }, // 2 ms keyin — qayta urilish, alohida
+    ...Array.from({ length: 100_000 }, () => ({ midi: 72, time: 3, dur: 0.1, vel: 0.5 })), // delta=0 bombasi
+  ];
+  const song = await loadSong({ title: 't', notes, pedals: [] });
+  assert.equal(song.notes.length, 4);
+  const [a, b, c, d] = song.notes;
+  assert.deepEqual([a.midi, a.time, a.vel], [60, 1, 0.9]);
+  assert.ok(Math.abs(a.dur - 0.5008) < 1e-9, `dur=${a.dur}`);
+  assert.deepEqual([b.midi, b.time, b.dur], [64, 1, 0.2]);
+  assert.deepEqual([c.midi, c.time, c.vel], [60, 1.002, 0.6]);
+  assert.deepEqual([d.midi, d.time, d.dur], [72, 3, 0.1]);
 });

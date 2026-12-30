@@ -18,6 +18,9 @@ export const VISUAL_OFFSET_MS = 0;
 // Audio rejalashtirish oynasi
 export const SCHEDULE_AHEAD_S = 0.25;
 export const SCHEDULER_INTERVAL_MS = 25;
+// Bitta tick'da ko'pi bilan shuncha noteOn (zich fayl tab'ni qotirmasin); qolgani keyingi tick'ga o'tadi.
+// 128 × 40 tick/s ≈ 5000 nota/s — oddiy kuyda (akkord ≤ 10, oynada ≤ ~100 nota) hech qachon tegmaydi.
+export const SCHEDULER_MAX_NOTE_ONS = 128;
 
 // Drag & drop MIDI limiti (team-lead qarori 30.12, qaytarish mumkin): oshsa parse qilinmaydi (BUG-3)
 export const MIDI_MAX_BYTES = 2 * 1024 * 1024;
