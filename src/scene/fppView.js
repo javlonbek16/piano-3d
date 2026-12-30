@@ -7,7 +7,7 @@ import * as THREE from 'three';
 export const FPP_KEY = 'KeyV';
 const FPP_FOV = 62; // ko'z yonidan klaviaturaning katta qismi ko'rinsin
 const FPP_NEAR = 0.01;
-const POS_TAU = 0.12; // s — nafas/tebranish silliqlanadi, lekin kamera boshga ergashadi
+const POS_TAU = 0.25; // s — nafas/bosh irg'ash/tebranish silliqlanadi (ko'ngil aynimasin), kamera boshga sekin ergashadi
 const LOOK_TAU = 0.25; // s — qarash nuqtasi qo'llar o'rtasiga sekin suriladi
 const HANDS_SHARE = 0.6; // qarash x: torso markazi ↔ qo'llar o'rtasi
 // Taxminiy ko'z (pianinochisiz): C4 tegish nuqtasidan yuqori-orqada (m)

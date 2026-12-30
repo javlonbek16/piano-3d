@@ -288,6 +288,8 @@ export class Pianist {
       r.lap.weight = r.bow.weight = 0;
       r.ik = 1;
     }
+    // FPP: kuy oxiridagi ta'zim kamerani (ko'zni) pastga silkitadi — faqat qo'llar tizzaga tushadi (QA FP-20)
+    if (this.firstPerson) r.bow.weight = 0;
     this.handsX[0] = m.hands[0].x;
     this.handsX[1] = m.hands[1].x;
 

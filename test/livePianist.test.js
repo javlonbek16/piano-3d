@@ -107,3 +107,27 @@ test('FPP: bosh yashiriladi, ko`z nuqtasi klavishlardan ~0.3–0.7 m yuqori-orqa
   pianist.update(0, false, 0, 1);
   assert.ok(Math.abs(pianist.rig.head.scale.x - pianist.headScale.x) < 1e-9);
 });
+
+test('FPP: kuy oxirida ta`zim yo`q (kamera silkinmaydi), FPP o`chiq bo`lsa — bor', () => {
+  const realNow = performance.now.bind(performance);
+  let ms = 1e6;
+  performance.now = () => ms;
+  try {
+    const bowAt = (fp) => {
+      pianist.setFirstPerson(fp);
+      pianist.setSong(bach);
+      let w = 0;
+      for (let k = 0; k < 60; k++) {
+        ms += 100; // 6 s devor soati kuy oxirida
+        pianist.update(bach.duration, false, 0, 1);
+        w = Math.max(w, pianist.clipWeight('bow_seated'));
+      }
+      return w;
+    };
+    assert.equal(bowAt(true), 0);
+    assert.ok(bowAt(false) > 0.5);
+  } finally {
+    performance.now = realNow;
+    pianist.setFirstPerson(false);
+  }
+});
