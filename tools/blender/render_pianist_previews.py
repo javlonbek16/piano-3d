@@ -86,6 +86,13 @@ for m in bpy.data.materials:
             ca = m.node_tree.nodes.new('ShaderNodeVertexColor')
             ca.layer_name = 'Color'
             m.node_tree.links.new(ca.outputs['Color'], bs.inputs['Base Color'])
+if 'novcol' in opts:   # tashxis: faqat geometriya/normal (vertex rangsiz)
+    for m in bpy.data.materials:
+        if m.name.startswith('pianist_skin') and m.node_tree:
+            bs = next((n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+            for l in list(bs.inputs['Base Color'].links):
+                m.node_tree.links.remove(l)
+            bs.inputs['Base Color'].default_value = (0.62, 0.375, 0.27, 1)
 heads = [o for o in scene.objects if o.type == 'MESH' and o.data.shape_keys]
 for o in heads:
     for kb in o.data.shape_keys.key_blocks:
