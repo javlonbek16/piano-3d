@@ -99,21 +99,21 @@ Yangi kuy/resurs qo'shilsa — shu jadvalga qator qo'shiladi, kod o'zgarmaydi.
 | Kuylar | Rimskiy-Korsakov, Arining parvozi | Kompozitsiya PD (Nikolay Rimskiy-Korsakov); aranjirovka — piano-3d loyihasining o'z ishi | Public Domain (kompozitsiya), aranjirovka — o'z ishimiz | — |
 | Kuylar | Offenbach, Kan-kan (Galop infernal) | Kompozitsiya PD (Jacques Offenbach); aranjirovka — piano-3d loyihasining o'z ishi | Public Domain (kompozitsiya), aranjirovka — o'z ishimiz | — |
 | Kuylar | Chaykovskiy, Oqqush ko'li (II parda sahnasi) | Kompozitsiya PD (Pyotr Chaykovskiy); aranjirovka — piano-3d loyihasining o'z ishi | Public Domain (kompozitsiya), aranjirovka — o'z ishimiz | — |
-| Kuylar: Bax | Bax, BWV 1006a - Gavotte en Rondeau, BWV 1006a | Mutopia Project, Hajo Dezelski | CC BY-SA 3.0 | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1480 |
-| Kuylar: Bax | Bax, BWV 1006a - Prélude, BWV 1006a | Mutopia Project, Hajo Dezelski | CC BY-SA 3.0 | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1476 |
-| Kuylar: Bax | Bax, Chromatic Fantasy and Fugue, BWV 903 (Fantasy), BWV 903 | Mutopia Project, Greg Louis | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1603 |
 | Kuylar: Bax | Bax, Chromatic Fantasy and Fugue, BWV 903 (Fugue), BWV 903 | Mutopia Project, Greg Louis | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1604 |
 | Kuylar: Bax | Bax, Das Wohltemperierte Clavier I, Fuga XXIV, BWV 869 | Mutopia Project, Itay Perl | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1563 |
 | Kuylar: Bax | Bax, Die Kunst der Fuge, Contrapunctus XVII - Fuga a 2 Clav. (rectus, inversus), BWV 1080 | Mutopia Project, Arnaud Gossart | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=752 |
+| Kuylar: Bax | Bax, English Suite I: Bourree I, BWV 806 | Mutopia Project, Allen Garvin | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=85 |
+| Kuylar: Bax | Bax, English Suite I: Bourree II, BWV 806 | Mutopia Project, Allen Garvin | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=86 |
 | Kuylar: Bax | Bax, English Suite II: Bourree I, BWV 807 | Mutopia Project, Allen Garvin | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=82 |
 | Kuylar: Bax | Bax, English Suite II: Gigue, BWV 807 | Mutopia Project, Allen Garvin | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=84 |
 | Kuylar: Bax | Bax, French Suite no. 3 in B minor, BWV 814 | Mutopia Project, Knute Snortum and Joel Mayes | CC BY-SA 4.0 | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=100 |
 | Kuylar: Bax | Bax, French Suite no. 5 in G major, BWV 816 | Mutopia Project, Joel Mayes | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=99 |
 | Kuylar: Bax | Bax, French Suite no. 6 in E major, BWV 817 | Mutopia Project, Knute Snortum | CC BY-SA 4.0 | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1935 |
 | Kuylar: Bax | Bax, Goldberg Variations - 10, BWV 988 | Mutopia Project, Hajo Dezelski | CC BY-SA 3.0 | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1387 |
-| Kuylar: Bax | Bax, Goldberg Variations - 24, BWV 988 | Mutopia Project, Hajo Dezelski | CC BY-SA 3.0 | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1404 |
+| Kuylar: Bax | Bax, Goldberg Variations - 12, BWV 988 | Mutopia Project, Hajo Dezelski | CC BY-SA 3.0 | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1388 |
+| Kuylar: Bax | Bax, Goldberg Variations - 15, BWV 988 | Mutopia Project, Hajo Dezelski | CC BY-SA 3.0 | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1389 |
+| Kuylar: Bax | Bax, Italian Concerto, BWV 971 | Mutopia Project, Boris Dušek and Jay Anderson | CC BY-SA 3.0 | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1826 |
 | Kuylar: Bax | Bax, Keyboard partita in A minor, BWV 827 | Mutopia Project, Steven McDougall | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1080 |
-| Kuylar: Bax | Bax, Keyboard partita in E minor, BWV 830 | Mutopia Project, Steven McDougall | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1497 |
 | Kuylar: Bax | Bax, Musicalisches Opfer, Ricercare, BWV 1079 | Mutopia Project, Arnaud Gossart | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=690 |
 | Kuylar: Bax | Bax, Musikalisches Opfer, Ricercare a 6, BWV 1079 | Mutopia Project, Arnaud Gossart | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=702 |
 | Kuylar: Bax | Bax, Six Partitas (Clavierubung part I): No. 1, BWV 825 | Mutopia Project, Carl Bolstad | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=474 |
@@ -124,7 +124,6 @@ Yangi kuy/resurs qo'shilsa — shu jadvalga qator qo'shiladi, kod o'zgarmaydi.
 | Kuylar: Betxoven | Betxoven, Six Variations, Op. 76 | Mutopia Project, Stelios Samelis | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=934 |
 | Kuylar: Betxoven | Betxoven, Sonata No. 17 (1st Movement: Largo - Allegro), Op. 31, No. 2 | Mutopia Project, Stelios Samelis | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1509 |
 | Kuylar: Betxoven | Betxoven, Sonata No. 17 (2nd Movement: Adagio), Op. 31, No. 2 | Mutopia Project, Stelios Samelis | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1510 |
-| Kuylar: Betxoven | Betxoven, Sonata No. 23 “Appassionata” (2nd Movement: Andante con moto), Op. 57 | Mutopia Project, Andreas Scherer | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=288 |
 | Kuylar: Betxoven | Betxoven, Sonata No. 23 “Appassionata” (3rd Movement: Allegro, ma non troppo - Presto), Op. 57 | Mutopia Project, Stelios Samelis | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=937 |
 | Kuylar: Betxoven | Betxoven, Sonata No. 27 (1st Movement: Mit Lebhaftigkeit), Op. 90 | Mutopia Project, Stelios Samelis | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=906 |
 | Kuylar: Betxoven | Betxoven, Sonata No. 27 (2nd Movement: Nicht zu geschwind), Op. 90 | Mutopia Project, Stelios Samelis | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=909 |
@@ -135,23 +134,13 @@ Yangi kuy/resurs qo'shilsa — shu jadvalga qator qo'shiladi, kod o'zgarmaydi.
 | Kuylar: Betxoven | Betxoven, Sonata No. 8 “Pathétique” (3rd Movement: Rondo), Op. 13 | Mutopia Project, Chris Sawer | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=296 |
 | Kuylar: Brams | Brams, 2. Intermezzo, Op. 118, No. 2 | Mutopia Project, Aron Fay | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=535 |
 | Kuylar: Burgmyuller | Burgmyuller, Ballade, Opus 100. | Mutopia Project, Bas Wassink | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=227 |
-| Kuylar: Burgmyuller | Burgmyuller, EL PERDÓN DE PLOËRMEL | Mutopia Project, Alberto Corella | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=972 |
-| Kuylar: Burgmyuller | Burgmyuller, La Pastorale, Opus 100. | Mutopia Project, Bas Wassink | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=218 |
 | Kuylar: Chaykovskiy | Chaykovskiy, Doumka, Op. 59 | Mutopia Project, Vassily Checkin | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=341 |
 | Kuylar: Chaykovskiy | Chaykovskiy, The Seasons: August, O 37,8 | Mutopia Project, Till Rettig | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=803 |
 | Kuylar: Chaykovskiy | Chaykovskiy, The Seasons: February, O 37,2 | Mutopia Project, Till Rettig | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1398 |
 | Kuylar: Chaykovskiy | Chaykovskiy, The Seasons: January, O 37,1 | Mutopia Project, Till Rettig | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1171 |
 | Kuylar: Debyussi | Debyussi, Deuxième Arabesque, L66 No.2 | Mutopia Project, Knute Snortum | CC BY-SA 4.0 | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1994 |
 | Kuylar: Debyussi | Debyussi, Première Arabesque, L66 No.1 | Mutopia Project, Keith OHara | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1777 |
-| Kuylar: Debyussi | Debyussi, Prélude 4: Les sons et les parfums tournent dans l'air du soir, CD 125; L.117 | Mutopia Project, Knute Snortum | CC BY-SA 4.0 | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2002 |
 | Kuylar: Debyussi | Debyussi, Suite Bergamasque: Clair de Lune, L75 | Mutopia Project, Keith OHara | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1778 |
-| Kuylar: Fild | Fild, Nocturne, H.37 | Mutopia Project, Alex Schreiber | CC BY-SA 4.0 | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2137 |
-| Kuylar: Gaydn | Gaydn, Sonate I, I - Allegro con brio, Hob. XVI:27 | Mutopia Project, Bas Wassink | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=185 |
-| Kuylar: Gaydn | Gaydn, Sonate I, II - Menuetto, Hob. XVI:27 | Mutopia Project, Bas Wassink | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=186 |
-| Kuylar: Gaydn | Gaydn, Sonate I, III - Presto, Hob. XVI:27 | Mutopia Project, Bas Wassink | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=187 |
-| Kuylar: Gaydn | Gaydn, Sonate II, I - Allegro moderato, Hob. XVI:28 | Mutopia Project, Bas Wassink | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=210 |
-| Kuylar: Gaydn | Gaydn, Sonate II, II - Menuetto, Hob. XVI:28 | Mutopia Project, Bas Wassink | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=211 |
-| Kuylar: Gaydn | Gaydn, Sonate II, III - Presto, Hob. XVI:28 | Mutopia Project, Bas Wassink | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=212 |
 | Kuylar: Grig | Grig, Wedding-day at Troldhaugen, O 65 | Mutopia Project, David Whipple | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=781 |
 | Kuylar: Joplin | Joplin, Bethena | Mutopia Project, Magnus Lewis-Smith | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=463 |
 | Kuylar: Joplin | Joplin, Elite Syncopations | Mutopia Project, Benjamin Bloomfield | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1540 |
@@ -163,15 +152,12 @@ Yangi kuy/resurs qo'shilsa — shu jadvalga qator qo'shiladi, kod o'zgarmaydi.
 | Kuylar: Joplin | Joplin, Solace | Mutopia Project, Magnus Lewis-Smith | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=482 |
 | Kuylar: Joplin | Joplin, Sun Flower Slow Drag | Mutopia Project, Daniel Škarda | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=465 |
 | Kuylar: Joplin | Joplin, The Easy Winners | Mutopia Project, Tom Harke | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=352 |
-| Kuylar: Joplin | Joplin, Wall Street Rag | Mutopia Project, Benjamin Bloomfield | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1543 |
 | Kuylar: Klementi | Klementi, Sonatina, O 36 | Mutopia Project, Brian D. Rude | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=804 |
 | Kuylar: Kulau | Kulau, Sonatine I - Allegro, O 20, No. 1: 1 | Mutopia Project, Bas Wassink | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=232 |
 | Kuylar: Kulau | Kulau, Sonatine I - Rondo, O 20, No. 1: 3 | Mutopia Project, Bas Wassink | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=234 |
 | Kuylar: Kuperen | Kuperen, L'Art de toucher le clavecin | Mutopia Project, Nicolas Sceaux | CC BY 2.5 | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=907 |
 | Kuylar: List | List, Consolation, S.172 No.3, S.172 | Mutopia Project, Ryan Prince | CC BY 3.0 | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1647 |
 | Kuylar: List | List, Consolation, S.172 No.4, S.172 | Mutopia Project, Ryan Prince | CC BY 3.0 | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1650 |
-| Kuylar: List | List, Second Ballade | Mutopia Project, Vassily Checkin | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=236 |
-| Kuylar: Mendelson | Mendelson, Inquiétude, Op. 19, No. 5 | Mutopia Project, Neil Puttock | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=989 |
 | Kuylar: Mendelson | Mendelson, Lieder ohne Worte: Venetianisches Gondellied, Op.19 No.6, Op.19 | Mutopia Project, Ryan Prince | CC BY 3.0 | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1679 |
 | Kuylar: Mendelson | Mendelson, Lieder ohne Worte: Venetianisches Gondellied, Op.30 No.6, Op. 30, No. 6 | Mutopia Project, Ryan Prince | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1741 |
 | Kuylar: Mendelson | Mendelson, Scherzo in E minor, Op. 16, No. 2 | Mutopia Project, Andrew C. Norman | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1653 |
@@ -190,14 +176,11 @@ Yangi kuy/resurs qo'shilsa — shu jadvalga qator qo'shiladi, kod o'zgarmaydi.
 | Kuylar: Raxmaninov | Raxmaninov, Prelude Op. 23, No. 1, Op. 23 | Mutopia Project, Abel Cheung | CC BY-SA 4.0 | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1958 |
 | Kuylar: Raxmaninov | Raxmaninov, Prelude Op. 23, No. 2, Op. 23 | Mutopia Project, Abel Cheung | CC BY-SA 4.0 | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1960 |
 | Kuylar: Raxmaninov | Raxmaninov, Prelude Op. 23, No. 3, Op. 23 | Mutopia Project, Abel Cheung | CC BY-SA 4.0 | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1990 |
-| Kuylar: Sati | Sati, Gnossienne No. 1 | Mutopia Project, Knute Snortum | CC BY-SA 4.0 | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2035 |
-| Kuylar: Sati | Sati, Gnossienne No. 2 | Mutopia Project, Frédéric Duperray | CC BY-SA 4.0 | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2130 |
 | Kuylar: Sati | Sati, Gnossienne No. 3 | Mutopia Project, Frédéric Duperray | CC BY-SA 4.0 | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2131 |
 | Kuylar: Sati | Sati, Gymnopédie No. 2 | Mutopia Project, Evin Robertson | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=38 |
 | Kuylar: Sati | Sati, Gymnopédie No. 3 | Mutopia Project, Evin Robertson | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=39 |
 | Kuylar: Shopen | Shopen, Ballade number 4, O 52 | Mutopia Project, Bruce J Keeler | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=422 |
 | Kuylar: Shopen | Shopen, Fantaisie-Impromptu, Op. 66 | Mutopia Project, Guy D. Lederfein | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1693 |
-| Kuylar: Shopen | Shopen, Mazurka: Op.33, No.1, Op. 33, No. 1 | Mutopia Project, Ryan Prince | CC BY 3.0 | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1682 |
 | Kuylar: Shopen | Shopen, Mazurka: Op.6, No.1, Op. 6, No. 1 | Mutopia Project, Ryan Prince | CC BY 3.0 | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1687 |
 | Kuylar: Shopen | Shopen, Nocturne 8 in Db Major, O 27 | Mutopia Project, Keith OHara | CC BY-SA 3.0 | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=486 |
 | Kuylar: Shopen | Shopen, Nocturne No. 1 in B-flat minor, Op. 9, No. 1 | Mutopia Project, Benjamin D. Esham | CC BY-SA 2.5 | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=582 |
@@ -205,9 +188,7 @@ Yangi kuy/resurs qo'shilsa — shu jadvalga qator qo'shiladi, kod o'zgarmaydi.
 | Kuylar: Shopen | Shopen, Nocturne No. 3, Opus 9, No. 3 | Mutopia Project, Glen Larsen | CC BY-SA 4.0 | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1955 |
 | Kuylar: Shopen | Shopen, Prelude, Op. 45 | Mutopia Project, Keith OHara | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1776 |
 | Kuylar: Shopen | Shopen, Prelude: Op. 28, No. 15, Op. 28 | Mutopia Project, Magnus Lewis-Smith | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=471 |
-| Kuylar: Shopen | Shopen, Prelude: Op. 28, No. 4 ('Suffocation'), Op. 28 | Mutopia Project, Magnus Lewis-Smith | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=468 |
 | Kuylar: Shopen | Shopen, Prelude: Op. 28, No. 4 (from Peters source), Op. 28 | Mutopia Project, Roland Goretzki | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=921 |
-| Kuylar: Shopen | Shopen, Prelude: Op. 28, No. 6, Op. 28 | Mutopia Project, Magnus Lewis-Smith | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=469 |
 | Kuylar: Shopen | Shopen, Première Ballade, Op.23 | Mutopia Project, Javier Ruiz-Alma | CC BY-SA 4.0 | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1959 |
 | Kuylar: Shopen | Shopen, Trois Nouvelles Etudes, No. 1 F Minor, B.130 | Mutopia Project, Romain Behar | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1895 |
 | Kuylar: Shubert | Shubert, Impromptu in As-dur, D.935 (Op. 142, No. 2) | Mutopia Project, Ph. Raynaud | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1195 |
@@ -219,13 +200,10 @@ Yangi kuy/resurs qo'shilsa — shu jadvalga qator qo'shiladi, kod o'zgarmaydi.
 | Kuylar: Shubert | Shubert, Impromptu in f-moll, D.935 (Op. 142, No. 1) | Mutopia Project, Ph. Raynaud | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1194 |
 | Kuylar: Shubert | Shubert, Impromptu in f-moll, D.935 (Op. 142, No. 4) | Mutopia Project, Simon Otten | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1689 |
 | Kuylar: Shubert | Shubert, Trois Marches militaires, D.733-3 (Op. 51) | Mutopia Project, Ph. Raynaud | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1547 |
-| Kuylar: Shuman | Shuman, Kinderscenen - Curiose Geschichte, Op. 15, No. 2 | Mutopia Project, Ying-Chun Liu | CC BY 3.0 | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=355 |
 | Kuylar: Skarlatti | Skarlatti, Keyboard Sonata in D Major, K.491 | Mutopia Project, Knute Snortum | CC BY-SA 4.0 | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2088 |
 | Kuylar: Skarlatti | Skarlatti, Keyboard Sonata in G Major, K.455 | Mutopia Project, Knute Snortum | CC BY-SA 4.0 | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2104 |
 | Kuylar: Skarlatti | Skarlatti, Sonata XI from the Essercizi per Gravicembalo, K 11 | Mutopia Project, Bas Wassink | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=141 |
 | Kuylar: Skarlatti | Skarlatti, Sonata in C major | Mutopia Project, Bas Wassink | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=139 |
-| Kuylar: Skryabin | Skryabin, Etude, Op. 2, No. 1 | Mutopia Project, Guy D. Lederfein | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1029 |
-| Kuylar: Skryabin | Skryabin, Prelude, Op. 59, No. 2 | Mutopia Project, Federico Bruni | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=445 |
 | 3D modellar | Konsert royali (grand piano) | piano-3d loyihasining o'z ishi — Blender bpy skripti tools/blender/build_piano.py | O'z ishimiz | — |
 | 3D modellar | Pianinochi | piano-3d loyihasining o'z ishi — Blender bpy skripti tools/blender/build_pianist.py | O'z ishimiz | — |
 | Kutubxonalar | three, tone, @tonejs/midi | npm paketlari | MIT | — |

@@ -47,6 +47,37 @@ export const EXISTING_IDS = new Set([5, 931, 276, 108, 1590, 37, 263]);
 // Qo'lda tekshirib rad etilganlar (sabab bilan)
 const EXCLUDE_IDS = new Map([[441, "Magnetic Rag: MIDI tempi 60 BPM — 13 daq (asli ~4 daq)"]]);
 
+// LilyPond tempo ko'rsatilmagan partiturada MIDI'ga standart 60 BPM (chorak) yozadi — ko'p asar juda sekin chalinadi.
+// Team-lead qarori (c), 30.12 (docs/decisions.md): har bir shunday fayl qo'lda ko'rib chiqildi, tempoScale = ijro
+// tempi / 60 (partituradagi belgi yoki taniqli yozuvlardagi odatiy davomiylik bo'yicha). MIDI o'zgarmaydi,
+// ilova vaqtlarni tempoScale'ga bo'ladi (library.js scaleSongTempo). Ro'yxatda YO'Q standart-tempo fayl — rad
+// (ishonch yo'q: Bax xromatik fantaziya, Partita 6, Appassionata II, Burgmüller, Field, Haydn menuet, List 2-ballada,
+// Mendelson "Inquiétude", Gnossienne 2, Skryabin etyudi — tempi bo'limlarga qarab o'zgaradi yoki asar aniqlanmadi).
+export const TEMPO_FIX = new Map([
+  [1480, 2.0], // Bax, BWV 1006a Gavot rondo shaklida — alla breve, yarim ≈ 60 (~3:20)
+  [1476, 1.9], // Bax, BWV 1006a Prelyudiya — chorak ≈ 114 (~3:40)
+  [1563, 1], // Bax, WTC I fuga h-moll — Largo, chorak ≈ 60
+  [1387, 2.0], // Bax, Goldberg 10-variatsiya (fughetta, 2/2) — chorak ≈ 120
+  [1404, 1.6], // Bax, Goldberg 24-variatsiya (kanon, 9/8) — nuqtali chorak ≈ 64
+  [341, 1], // Chaykovskiy, Dumka op. 59 — ~9:30, standart mos
+  [1778, 1.08], // Debyussi, Clair de lune — ~5:00
+  [1540, 4 / 3], // Joplin regtaymlari — "Not fast", chorak ≈ 80
+  [345, 4 / 3],
+  [352, 4 / 3],
+  [1543, 4 / 3],
+  [1647, 1], // List, Consolation 3 — Lento placido, ~4:00
+  [1650, 1], // List, Consolation 4 — Quasi adagio
+  [1679, 1], // Mendelson, Venetsiya gondola qo'shig'i op. 19 no. 6 — Andante sostenuto
+  [1741, 1], // Mendelson, Venetsiya gondola qo'shig'i op. 30 no. 6
+  [1653, 3.0], // Mendelson, Skerso e-moll op. 16 no. 2 — Presto, ~2:20
+  [1007, 1], // Motsart, K 545 II — Andante, chorak ≈ 60
+  [38, 1], // Sati, Gymnopédie 2 — Lent
+  [39, 1], // Sati, Gymnopédie 3 — Lent et grave
+  [422, 1], // Shopen, 4-ballada — ~12 daq, standart mos
+  [1682, 1.4], // Shopen, mazurka op. 33 no. 1 — Mesto
+  [1687, 1.4], // Shopen, mazurka op. 6 no. 1
+]);
+
 // key — Mutopia bastakor kodi; name — UI nomi (mavjud 11 kuy bilan aynan bir xil yozilish); max — ko'pi bilan (≤ 20);
 // famous — mashhur asarlar (nom/opus bo'yicha), tanlovda ustun
 const COMPOSERS = [
@@ -394,8 +425,11 @@ export async function validateMidi(buf) {
   if (countNoteOns(buf) > MIDI_MAX_NOTES) return { ok: false, reason: 'notes-limit' };
   const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
   // 10-kanal (zarbli) notalar — pianino kuyi emas (type-0 ko'p kanalli fayl ham shu yerda ushlanadi)
+  let defaultTempo = false;
   try {
     const ev = parseMidiEvents(new Uint8Array(ab));
+    const tempos = ev.tracks.flat().filter((e) => e.type === 'setTempo').map((e) => e.microsecondsPerBeat);
+    defaultTempo = tempos.length > 0 && tempos.every((t) => t === 1_000_000); // faqat LilyPond standarti 60 BPM
     for (const track of ev.tracks) {
       for (const e of track) if (e.type === 'noteOn' && e.velocity > 0 && e.channel === 9) return { ok: false, reason: 'drums' };
     }
@@ -418,7 +452,7 @@ export async function validateMidi(buf) {
   try {
     const song = await songFromMidi(ab.slice(0), 'x', { maxNotes: MIDI_MAX_NOTES });
     if (!(song.duration <= SONG_MAX_SECONDS)) return { ok: false, reason: 'long' };
-    return { ok: true, durationS: Math.round(song.duration), notes: song.notes.length, merged };
+    return { ok: true, durationS: Math.round(song.duration), duration: song.duration, notes: song.notes.length, merged, defaultTempo };
   } catch (err) {
     return { ok: false, reason: err.reason ?? 'parse' };
   } finally {
@@ -567,8 +601,11 @@ async function main() {
       }
       const v = await validateMidi(buf);
       if (!v.ok) { reject(`tekshiruv: ${v.reason}`); continue; }
+      if (v.defaultTempo && !TEMPO_FIX.has(c.id)) { reject('standart tempo 60, tekshirilmagan'); continue; }
+      const tempoScale = TEMPO_FIX.get(c.id) ?? 1;
+      v.durationS = Math.round(v.duration / tempoScale);
       if (v.durationS < MIN_DURATION_S) { reject('< 30 s'); continue; }
-      Object.assign(c, v, { bytes: buf.length, buf });
+      Object.assign(c, v, { bytes: buf.length, buf, tempoScale });
       c.score = c.score0 + durationScore(v.durationS);
       valid.push(c);
     }
@@ -614,6 +651,7 @@ async function main() {
       composerKey: c.key,
       opus: c.rdf.opus,
       durationS: c.durationS,
+      tempoScale: Math.round(c.tempoScale * 1000) / 1000,
       notes: c.notes,
       license: c.rdf.license,
       licenseUrl: c.rdf.licenseUrl,

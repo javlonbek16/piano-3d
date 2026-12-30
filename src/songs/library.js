@@ -43,6 +43,9 @@ export function fromCatalog(item) {
   const file = str(item.file);
   if (!CATALOG_ID.test(id) || id === DROPPED_ID || !title || !CATALOG_FILE.test(file)) return null;
   const d = Number(item.durationS);
+  // tempoScale (docs/decisions.md 30.12): faqat LilyPond standart 60 BPM'li fayllarda ≠ 1; MIDI o'zgarmaydi, vaqtlar shunga bo'linadi
+  const k = Number(item.tempoScale);
+  const tempoScale = Number.isFinite(k) && k >= 0.25 && k <= 4 ? k : 1;
   return {
     id,
     title,
@@ -51,6 +54,7 @@ export function fromCatalog(item) {
     opus: str(item.opus),
     durationS: Number.isFinite(d) && d > 0 ? d : null,
     src: file,
+    ...(tempoScale !== 1 && { tempoScale }),
   };
 }
 
@@ -159,5 +163,17 @@ export async function loadEntry(entryOrId) {
   const entry = typeof entryOrId === 'string' ? findSong(entryOrId) : entryOrId;
   if (!entry) throw new SongError('unknown', String(entryOrId));
   if (typeof entry.src === 'function') return loadSong((await entry.src()).default);
-  return loadSong(entry.src, entry.title);
+  const song = await loadSong(entry.src, entry.title);
+  return entry.tempoScale ? scaleSongTempo(song, entry.tempoScale) : song;
+}
+
+/** Song tempini k marta tezlashtirish (vaqtlar k ga bo'linadi). Yangi obyekt, asl Song o'zgarmaydi */
+export function scaleSongTempo(song, k) {
+  if (!(k > 0) || k === 1) return song;
+  return {
+    ...song,
+    notes: song.notes.map((n) => ({ ...n, time: n.time / k, dur: Math.max(0.03, n.dur / k) })),
+    pedals: song.pedals.map((p) => ({ ...p, time: p.time / k })),
+    duration: song.duration / k,
+  };
 }

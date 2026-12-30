@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { parseLicenses } from '../src/ui/licensesData.js';
+import { fromCatalog, scaleSongTempo } from '../src/songs/library.js';
 import { MIDI_MAX_BYTES, MIDI_MAX_NOTES, SONG_MAX_SECONDS } from '../src/config.js';
 import {
   validateMidi,
@@ -16,6 +17,7 @@ import {
   readZipMidis,
   concatMidis,
   pickZipParts,
+  TEMPO_FIX,
 } from '../tools/fetch-mutopia.mjs';
 import { deflateRawSync } from 'node:zlib';
 
@@ -57,7 +59,7 @@ function makeZip(files) {
 const root = new URL('../', import.meta.url);
 const CATALOG = JSON.parse(readFileSync(new URL('src/songs/catalog.json', root), 'utf8'));
 const MD = readFileSync(new URL('docs/licenses.md', root), 'utf8');
-const KEYS = ['id', 'title', 'composer', 'composerKey', 'opus', 'durationS', 'notes', 'license', 'licenseUrl', 'maintainer', 'sourceUrl', 'file', 'bytes'];
+const KEYS = ['id', 'title', 'composer', 'composerKey', 'opus', 'durationS', 'tempoScale', 'notes', 'license', 'licenseUrl', 'maintainer', 'sourceUrl', 'file', 'bytes'];
 const num = (e) => Number(e.id.slice('mutopia-'.length));
 
 test('katalog: sxema, noyob id, faqat PD / CC BY / CC BY-SA, CC uchun maintainer majburiy', () => {
@@ -127,13 +129,30 @@ test('fayllar: har biri bor, hajmi katalogdagidek, yetim fayl yo`q, jami ≤ 10 
   assert.ok(total <= TOTAL_MAX_BYTES, `jami ${total}`);
 });
 
-test('fayllar: loyiha parseri bilan o`qiladi — drum yo`q, 21..108, notalar soni va davomiylik katalogdagidek', async () => {
+test('fayllar: loyiha parseri bilan o`qiladi — drum yo`q, 21..108, notalar soni va (tempoScale bilan) davomiylik katalogdagidek', async () => {
   for (const e of CATALOG) {
     const v = await validateMidi(readFileSync(new URL(`public${e.file}`, root)));
     assert.ok(v.ok, `${e.id}: ${v.reason}`);
     assert.equal(v.notes, e.notes, e.id);
-    assert.equal(v.durationS, e.durationS, e.id);
+    assert.equal(Math.round(v.duration / e.tempoScale), e.durationS, e.id);
+    // standart 60 BPM fayl faqat qo'lda ko'rib chiqilgan bo'lsa kiradi (team-lead qarori c, 30.12)
+    const n = num(e);
+    if (v.defaultTempo) assert.ok(TEMPO_FIX.has(n), `${e.id}: standart tempo, TEMPO_FIX'da yo'q`);
+    assert.equal(e.tempoScale, TEMPO_FIX.has(n) ? Math.round(TEMPO_FIX.get(n) * 1000) / 1000 : 1, e.id);
   }
+});
+
+test('tempoScale: fromCatalog o`tkazadi (0.25..4, aks holda yo`q), scaleSongTempo vaqtlarni bo`ladi', () => {
+  const ok = { id: 'mutopia-1', title: 'X', file: '/midi/mutopia/1.mid' };
+  assert.equal(fromCatalog({ ...ok, tempoScale: 2 }).tempoScale, 2);
+  for (const bad of [1, 0, -1, 10, 'x', null, undefined]) assert.equal(fromCatalog({ ...ok, tempoScale: bad }).tempoScale, undefined, String(bad));
+  const song = { title: 'X', notes: [{ midi: 60, time: 2, dur: 1, vel: 0.5 }, { midi: 62, time: 4, dur: 0.04, vel: 0.5 }], pedals: [{ time: 3, value: 127 }], duration: 6 };
+  const fast = scaleSongTempo(song, 2);
+  assert.deepEqual(fast.notes.map((n) => [n.time, n.dur]), [[1, 0.5], [2, 0.03]]);
+  assert.deepEqual(fast.pedals, [{ time: 1.5, value: 127 }]);
+  assert.equal(fast.duration, 3);
+  assert.equal(song.notes[0].time, 2, 'asl Song o`zgarmaydi');
+  assert.equal(scaleSongTempo(song, 1), song);
 });
 
 test('litsenziyalar paneli: har kuy "Kuylar: <bastakor>" guruhida, havola (Mutopia id) va litsenziya mos, ortiqcha qator yo`q', () => {
