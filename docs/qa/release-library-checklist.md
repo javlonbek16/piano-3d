@@ -1,4 +1,4 @@
-# Reliz QA: ~160 kuy, kutubxona UI, prod build, Netlify (qa-engineer, 30.12.2026, v1.1 — team-lead qarorlari)
+# Reliz QA: ~160 kuy, kutubxona UI, prod build, Netlify (qa-engineer, 30.12.2026, v1.2 — team-lead qarorlari, GPL-3.0)
 
 Asos: decisions.md 30.12 (Javlonbek: GitHub public `javlonbek16/piano-3d`, deploy `nj-piano.netlify.app`, Mutopia'dan ~150 MIDI), team-lead 30.12 topshirig'i.
 Egalari: kuylar — frontend-developer-2; kutubxona UI — frontend; build/deploy — devops-engineer.
@@ -23,7 +23,11 @@ Taklif: `npm run check:songs` (masalan `scripts/check-songs.mjs`). U `LIBRARY` n
 - L-4 `LICENSE_URLS` da har bir uchragan versiya bor. Hozir faqat 2.5/3.0/4.0 bor — masalan "CC BY-SA 2.0" havolasiz chiqadi. Skript havolasi yo'q CC qatorni xato deb sanaydi.
 - L-5 Panel 160+ qatorni ko'rsatadi: aylantirish ishlaydi, mobil kenglikda sig'adi, ochilishi ≤ 100 ms, guruhlar tartibi saqlanadi.
 - L-6 6-bo'lim (yuklash ro'yxati) va 5.1 jadvali bir-biriga mos.
-- L-7 Public repo: README'da Salamander (CC BY 3.0) va CC BY-SA MIDI attribution bor. Kod litsenziyasi — **qaror (30.12): Javlonbek tanlaguncha LICENSE fayli qo'yilmaydi** (barcha huquqlar himoyalangan). Tekshiriladi: push'da LICENSE fayli yo'q.
+- L-7 Public repo litsenziyasi — **qaror (Javlonbek 30.12, decisions.md 2129a17): kod GPL-3.0.** Tekshiriladi:
+  - ildizda `LICENSE` — GPL-3.0 ning to'liq, o'zgartirilmagan matni;
+  - `package.json` da `"license": "GPL-3.0-or-later"`;
+  - README'da litsenziyalar bo'limi: kod GPL-3.0; Salamander CC BY 3.0 (Alexander Holm); MIDI'lar o'z litsenziyasida (PD / CC BY / CC BY-SA, ro'yxat docs/licenses.md); o'z aranjirovkalarimiz va 3D modellar holati;
+  - kodga GPL qo'yilishi CC BY-SA MIDI va CC BY sample'larning litsenziyasini o'zgartirmaydi — README'da shunday aniq yozilgan bo'lishi kerak.
 
 ## U. Kutubxona UI (qidiruv, guruhlash, keyingi/tasodifiy)
 - U-1 Qidiruv: registrdan va diakritikadan mustaqil (Für ↔ fur, Gymnopédie ↔ gymnopedie, Chopin ↔ Shopen?). O'zbekcha apostrof (o' / oʻ / o‘) bir xil topiladi. Natija yo'q bo'lsa tushunarli holat ko'rsatiladi.
