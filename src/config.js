@@ -15,8 +15,14 @@ export const SAMPLE_URLS = (() => {
 
 // Vizual kechikish tuzatish (ms): klavish ovozdan oldin/keyin ko'rinsa sozlanadi
 export const VISUAL_OFFSET_MS = 0;
-// Audio rejalashtirish oynasi
+// Audio rejalashtirish oynasi (BUG-1, docs/decisions.md 30.12): boshlang'ich/minimal oyna SCHEDULE_AHEAD_S,
+// tick'lar orasidagi uzilish (sekin kadr, band main thread) oshsa oyna 1.5·uzilish + 50 ms gacha darhol kengayadi,
+// SCHEDULE_AHEAD_MAX_S dan oshmaydi; uzilishlar yo'qolsa sekin (SCHEDULE_AHEAD_DECAY s / s) qaytadi.
+// Kengroq oyna = tempo o'zgarishi shuncha kech kuchga kiradi; pauza/seek gate bilan darhol jim bo'ladi.
 export const SCHEDULE_AHEAD_S = 0.25;
+export const SCHEDULE_AHEAD_MAX_S = 1.0;
+export const SCHEDULE_AHEAD_DECAY = 0.02;
+// Taymer Web Worker'da (fon tab'da setInterval 1 s gacha sekinlashadi); Worker yo'q muhitda — setInterval
 export const SCHEDULER_INTERVAL_MS = 25;
 // Bitta tick'da ko'pi bilan shuncha noteOn (zich fayl tab'ni qotirmasin); qolgani keyingi tick'ga o'tadi.
 // 128 × 40 tick/s ≈ 5000 nota/s — oddiy kuyda (akkord ≤ 10, oynada ≤ ~100 nota) hech qachon tegmaydi.

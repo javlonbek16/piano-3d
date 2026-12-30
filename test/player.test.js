@@ -1,7 +1,7 @@
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { Player } from '../src/player/Player.js';
-import { SCHEDULER_MAX_NOTE_ONS } from '../src/config.js';
+import { SCHEDULER_MAX_NOTE_ONS, SCHEDULE_AHEAD_MAX_S, SCHEDULE_AHEAD_DECAY } from '../src/config.js';
 
 // Soxta AudioEngine: soat qo'lda boshqariladi, noteOn chaqiruvlari yoziladi
 function fakeEngine() {
@@ -205,4 +205,102 @@ test('zichlik chegarasi: bitta tick`da ≤ SCHEDULER_MAX_NOTE_ONS noteOn, qolgan
   q._tick();
   assert.equal(f.ons.length, N);
   assert.equal(q.timing.dropped, dense.notes.length - N);
+});
+
+// BUG-1: zich kuy — har 50 ms nota, 6 s
+const dense = {
+  title: 'd',
+  duration: 6,
+  notes: Array.from({ length: 120 }, (_, i) => ({ midi: 40 + (i % 40), time: i * 0.05, dur: 0.04, vel: 0.6 })),
+  pedals: [],
+};
+
+test('BUG-1: tick uzilishi (sekin kadr) oynani kengaytiradi — keyingi shunday uzilishda kech nota yo`q', async () => {
+  const p = mk(dense);
+  const e = (p.engine = fakeEngine());
+  await p.play(); // song 0 = ctx 10.12
+  let c = 10;
+  const step = (dt) => {
+    c += dt;
+    e.context.currentTime = c;
+    p._tick();
+  };
+  for (let i = 0; i < 10; i++) step(0.025);
+  assert.equal(p.timing.late, 0, 'oddiy tick`larda kech nota bo`lmasin');
+  step(0.3); // birinchi 300 ms kadr: oyna 0.25 — kech notalar bo'ladi
+  const lateFirst = p.timing.late;
+  assert.ok(lateFirst > 0, 'birinchi uzilishda kech nota kutilgan');
+  near(p.ahead, 1.5 * 0.3 + 0.05, 'oyna 1.5·uzilish + 50 ms');
+  for (let k = 0; k < 8; k++) {
+    step(0.025);
+    step(0.3); // SwiftShader: muntazam sekin kadrlar
+  }
+  assert.equal(p.timing.late, lateFirst, 'kengaygan oynada yangi kech nota bo`lmasin');
+  assert.ok(p.timing.aheadMaxMs >= 500 - 1e-6);
+  p.pause();
+});
+
+test('BUG-1: oyna SCHEDULE_AHEAD_MAX_S dan oshmaydi va uzilish yo`qolsa sekin qaytadi', async () => {
+  const p = mk(dense);
+  const e = (p.engine = fakeEngine());
+  await p.play();
+  e.context.currentTime = 12; // 2 s uzilish
+  p._tick();
+  near(p.ahead, SCHEDULE_AHEAD_MAX_S, 'yuqori chegara');
+  p.pause();
+  await p.play(); // seek/pauza'dan keyin ham oyna saqlanadi
+  near(p.ahead, SCHEDULE_AHEAD_MAX_S, 'sessiyalar orasida saqlanadi');
+  let c = e.context.currentTime;
+  for (let i = 0; i < 40; i++) {
+    c += 0.025;
+    e.context.currentTime = c;
+    p._tick();
+  }
+  near(p.ahead, SCHEDULE_AHEAD_MAX_S - 40 * 0.025 * SCHEDULE_AHEAD_DECAY, '1 s silliq tick — sekin qisqaradi');
+  p.pause();
+});
+
+test('BUG-1: pauza/seek`dan keyin navbatda qolgan eski tick nota chalmaydi', async () => {
+  const p = mk(dense);
+  const e = (p.engine = fakeEngine());
+  await p.play();
+  e.context.currentTime = 10.3;
+  p._tick();
+  p.pause();
+  const n = e.ons.length;
+  e.context.currentTime = 11;
+  p._tick(); // Worker xabari pauzadan keyin kelgan
+  assert.equal(e.ons.length, n, 'pauzadan keyin nota rejalandi');
+  assert.equal(p.playing, false);
+});
+
+test('BUG-1: scheduler taymeri — stop`dan keyin eski id`li tick o`tmaydi (Worker soxtasi)', async () => {
+  const workers = [];
+  globalThis.Worker = class {
+    constructor() { workers.push(this); this.sent = []; }
+    postMessage(m) { this.sent.push(m); }
+    terminate() { this.dead = true; }
+  };
+  try {
+    const { createSchedulerTimer } = await import('../src/player/schedulerTimer.js');
+    let ticks = 0;
+    const t = createSchedulerTimer(() => ticks++, 25);
+    const w = workers[0];
+    t.start();
+    const { id } = w.sent.at(-1);
+    w.onmessage({ data: id });
+    assert.equal(ticks, 1);
+    t.stop();
+    w.onmessage({ data: id }); // stop'dan oldin navbatga tushgan xabar
+    assert.equal(ticks, 1, 'eski tick o`tdi');
+    t.start();
+    w.onmessage({ data: id }); // eski sessiya id'si
+    assert.equal(ticks, 1, 'oldingi sessiya tick`i yangi sessiyada o`tdi');
+    w.onmessage({ data: w.sent.at(-1).id });
+    assert.equal(ticks, 2);
+    t.dispose();
+    assert.equal(w.dead, true);
+  } finally {
+    delete globalThis.Worker;
+  }
 });

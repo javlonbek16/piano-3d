@@ -3,7 +3,15 @@
 // getTime() = songAt(ctx.currentTime − outputLatency) — vizual shu vaqtdan hisoblanadi.
 // Tempo o'zgarishi allaqachon rejalangan oyna (horizon) oxiridan kuchga kiradi: rejalangan notalar
 // qayta rejalanmaydi, ovoz kesilmaydi, vizual va audio bir xil moslikdan foydalanadi.
-import { SCHEDULE_AHEAD_S, SCHEDULER_INTERVAL_MS, SCHEDULER_MAX_NOTE_ONS, VISUAL_OFFSET_MS } from '../config.js';
+import {
+  SCHEDULE_AHEAD_S,
+  SCHEDULE_AHEAD_MAX_S,
+  SCHEDULE_AHEAD_DECAY,
+  SCHEDULER_INTERVAL_MS,
+  SCHEDULER_MAX_NOTE_ONS,
+  VISUAL_OFFSET_MS,
+} from '../config.js';
+import { createSchedulerTimer } from './schedulerTimer.js';
 import { pedalValueAt } from '../midi/loadSong.js';
 
 // Hodisalar tartibi bir vaqtda: pedal → note-off → note-on
@@ -25,6 +33,9 @@ export class Player extends EventTarget {
     this.segs = [];
     this.horizon = 0; // shu qo'shiq vaqtigacha hodisalar rejalangan
     this.timing = null;
+    // BUG-1: adaptiv oyna (s) — sessiyalar orasida saqlanadi (sekin mashina seek'dan keyin ham sekin)
+    this.ahead = SCHEDULE_AHEAD_S;
+    this.timer = createSchedulerTimer(() => this._tick(), SCHEDULER_INTERVAL_MS);
     this.setSong(song);
   }
 
@@ -106,10 +117,15 @@ export class Player extends EventTarget {
     this.cursor = this.events.findIndex((e) => e.time >= this.offset);
     if (this.cursor < 0) this.cursor = this.events.length;
     // dropped — chalinmay o'tkazilgan (tugash vaqti o'tib ketgan) noteOn'lar, capped — limitga urilgan tick'lar
-    this.timing = { events: 0, late: 0, lateMaxMs: 0, tickGapMaxMs: 0, dropped: 0, capped: 0, lastTick: performance.now() };
+    // aheadMs/aheadMaxMs — adaptiv oyna (joriy/sessiyadagi eng katta)
+    this.timing = {
+      events: 0, late: 0, lateMaxMs: 0, tickGapMaxMs: 0, dropped: 0, capped: 0,
+      aheadMs: this.ahead * 1000, aheadMaxMs: this.ahead * 1000, lastTick: performance.now(),
+    };
+    this.lastTickCtx = ctx.currentTime;
     this.playing = true;
     this._tick();
-    this.timer = setInterval(() => this._tick(), SCHEDULER_INTERVAL_MS);
+    this.timer.start();
     this._emit();
   }
 
@@ -171,19 +187,21 @@ export class Player extends EventTarget {
   }
 
   _stopAudio() {
-    clearInterval(this.timer);
+    this.timer.stop();
     this.playing = false;
     this.engine?.allOff();
   }
 
   _tick() {
+    if (!this.playing) return; // pauza/seek'dan keyin navbatda qolgan tick
     const ctx = this.engine.context;
     const now = ctx.currentTime;
     const tm = this.timing;
     const wall = performance.now();
     tm.tickGapMaxMs = Math.max(tm.tickGapMaxMs, wall - tm.lastTick);
     tm.lastTick = wall;
-    this.horizon = Math.max(this.horizon, this._songAt(now + SCHEDULE_AHEAD_S)); // qo'shiq vaqtida
+    this.horizon = Math.max(this.horizon, this._songAt(now + this.ahead)); // qo'shiq vaqtida
+    this._adaptAhead(now);
     const e = this.engine;
     // Zichlik chegarasi: SCHEDULER_MAX_NOTE_ONS dan ortig'i tashlanmaydi — kursor shu yerda qoladi va keyingi
     // tick'da (kechikib, max(now, target) da) chalinadi. Shunday ko'chirilgan noteOn'dan faqat tugash vaqti
@@ -221,6 +239,22 @@ export class Player extends EventTarget {
       this._stopAudio();
       this._emit();
     }
+  }
+
+  /**
+   * BUG-1: audio soati bo'yicha tick'lar orasidagi uzilish (sekin kadr main thread'ni band qilsa audio soat
+   * baribir yuradi). Keyingi tick'lar uchun oyna ≥ 1.5·uzilish + 50 ms (darhol), uzilish yo'qolsa sekin qisqaradi.
+   * Joriy tick'ning horizon'i eski oyna bilan — rejalangan oyna sakramaydi (tempo o'zgarishi bashorat qilinadigan).
+   */
+  _adaptAhead(now) {
+    const gap = Math.max(0, now - this.lastTickCtx);
+    this.lastTickCtx = now;
+    const need = Math.min(SCHEDULE_AHEAD_MAX_S, 1.5 * gap + 0.05);
+    if (need > this.ahead) this.ahead = need;
+    else this.ahead = Math.max(SCHEDULE_AHEAD_S, need, this.ahead - SCHEDULE_AHEAD_DECAY * gap);
+    const tm = this.timing;
+    tm.aheadMs = this.ahead * 1000;
+    tm.aheadMaxMs = Math.max(tm.aheadMaxMs, tm.aheadMs);
   }
 
   /** Vizual uchun: chalinmayotganda null (klavish va pedal dam holatida) */

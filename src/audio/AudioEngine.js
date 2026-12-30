@@ -3,10 +3,10 @@
 // Barcha vaqtlar — AudioContext soati (rawContext.currentTime) bo'yicha absolyut soniya.
 //
 // Sessiya: har play() uchun alohida instrument + gate (Gain). Pauza/seek'da gate 15 ms da 0 ga tushadi,
-// eski instrument SCHEDULE_AHEAD_S o'tgach yo'q qilinadi — oldindan rejalangan noteOn'lar eshitilmaydi
+// eski instrument SCHEDULE_AHEAD_MAX_S (eng keng oyna) o'tgach yo'q qilinadi — oldindan rejalangan noteOn'lar eshitilmaydi
 // va note-off'i rejalanmagan nota osilib qolmaydi.
 import * as Tone from 'tone';
-import { USE_SAMPLES, SAMPLE_BASE_URL, SAMPLE_URLS, SCHEDULE_AHEAD_S } from '../config.js';
+import { USE_SAMPLES, SAMPLE_BASE_URL, SAMPLE_URLS, SCHEDULE_AHEAD_MAX_S } from '../config.js';
 
 const noteName = (midi) => Tone.Frequency(midi, 'midi').toNote();
 const FADE_S = 0.015;
@@ -156,6 +156,6 @@ export class AudioEngine {
     setTimeout(() => {
       instrument.dispose();
       gate.dispose();
-    }, (SCHEDULE_AHEAD_S + 0.25) * 1000);
+    }, (SCHEDULE_AHEAD_MAX_S + 0.25) * 1000);
   }
 }
