@@ -38,3 +38,9 @@ Fixture'lar: /tmp/qa-piano-h/fx/mid3 (generator fx/mkrev.py). 9cc1601 da sanagic
 - Tempo ×2 da masofa max 39.8 mm (×1 da 27) — ko'rib chiqish kerak.
 - QOLDI: `live` rejimi (haqiqiy ijroda, klavish bosilgan holatda) — 0 kadr yozildi, harness bug (rAF g() birinchi chaqiruvda playing=false → to'xtaydi; play'dan KEYIN o'rnatish kerak). So'ng perf (F1 100k plan), rollback (R1/R2/R4), end (K5), switch (K4) rejimlari yurgizilmagan. Hisobotda ikkala raqam: "to'g'ri klavishda %" va "yuzadan ≤5 mm %".
 - Dev bilan o'lchov ta'rifi kelishilmagan: dev IK nishonigacha o'lchaydi (nishon 6 mm surilgan), QA — klavish geometriyasiga nisbatan.
+
+## 30.12 kech (2) — yakunlangan verdiktlar
+- 23dfde4 pianinochi: o'tmadi (BUG-4 qo'shni klavish ~10 %), qolgan K4/K5/rollback/AC-22 o'tdi. BUG-4 fix 37fdf5d → ef5b6d6 da o'tdi (live Moonlight 100 %).
+- d02a8b9 reviewer (a)/(b): o'tdi (npm 64/64, brauzer 13/13). BUG-1 da0c3c6 + F7 3b67902: o'tdi (npm 70/70).
+- feat/fpp ef5b6d6: BUG-4, AC-15/16 (14/14), AC-10 (4 kuy, e22a590), review fix'lari 7/7 o'tdi; FPP o'tmadi — BUG-5 (6+ notali R akkordda L1 → qo'llar kesishadi), BUG-6 (FPP kamera qo'llarga buriladi, kursor ostidagi klavish siljiydi). npm 124/124, brauzer 41/44.
+- Harness: /tmp/qa-piano-h/{p1,s3 rev,f7,up,fpp,fpp2,fpp3}.cjs; FPS/sinxron faqat HEADED=1 (GPU). FPP test-case: docs/qa/fpp-checklist.md.
