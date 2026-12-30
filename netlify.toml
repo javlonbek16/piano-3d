@@ -1,0 +1,54 @@
+# Netlify: nj-piano.netlify.app (statik sayt, server funksiyasi yo'q)
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  # vite 8 Node >= 20.19 talab qiladi
+  NODE_VERSION = "22"
+
+# Hamma sahifa uchun xavfsizlik header'lari. Tashqi CDN yo'q — faqat 'self'.
+# blob: — Tone.js AudioWorklet va GLTF teksturalari blob URL orqali yuklanadi;
+# worker-src — MIDI parse va scheduler worker'lari (src/midi/midiWorker.js, src/player/schedulerWorker.js).
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' blob: data:; img-src 'self' blob: data:; media-src 'self' blob: data:; style-src 'self'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Frame-Options = "DENY"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
+# index.html — har safar qayta tekshiriladi (yangi deploy darhol ko'rinadi)
+[[headers]]
+  for = "/"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+# Vite build fayllari nomida hash bor — o'zgarmaydi
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# Salamander sample'lari o'zgarmaydi
+[[headers]]
+  for = "/samples/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# Model va MIDI nomida hash yo'q — yangilansa 1 kun ichida yetib boradi
+[[headers]]
+  for = "/models/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
+
+[[headers]]
+  for = "/midi/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800, stale-while-revalidate=604800"
