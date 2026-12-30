@@ -74,7 +74,7 @@ Tavsiya: 1-bosqichga kiritmaslik. Kiritilsa — (a) 1-qismdan 2–3 daqiqalik pa
 - Beethoven, Moonlight Sonata — Mutopia Project, Stewart Holmes — CC BY-SA 2.5
 - Chopin, Nocturne op. 9 no. 2 — Mutopia Project, Renato Biolcati Rinaldi — CC BY-SA 3.0
 - PD manbalar ham ko'rsatiladi (shart emas, lekin to'g'ri): Mutopia Project va tersuvchi nomi
-- Tanlangan Kan-kan, Oqqush ko'li, Arining parvozi, Kanon manbalari (yuklangandan keyin)
+- Kanon, Arining parvozi, Kan-kan, Oqqush ko'li — PD kompozitsiya, aranjirovka: loyihaning o'zi (5.1 jadvalida)
 
 ### 5.1. Panel ro'yxati (ilova shu jadvaldan avtomatik yig'adi)
 
