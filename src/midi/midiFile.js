@@ -52,7 +52,7 @@ export function hasMidiHeader(buffer) {
 
 /**
  * Note-on (velocity > 0) hodisalarini sanash — parse'dan oldin, chiziqli va tez (2 MB ≈ ms).
- * Buzilgan joyda to'xtaydi (parse o'zi xato beradi). 10-kanal (zarbli) sanalmaydi.
+ * Buzilgan joyda to'xtaydi (parse o'zi xato beradi). Hamma kanal sanaladi — 10-kanal ham parse qilinadi (parse narxi).
  */
 export function countNoteOns(buffer) {
   const b = ArrayBuffer.isView(buffer) ? new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength) : new Uint8Array(buffer);
@@ -90,7 +90,7 @@ export function countNoteOns(buffer) {
         status = 0;
       } else if (status >= 0x80) {
         const type = status >> 4;
-        if (type === 0x9 && (status & 0x0f) !== 9 && b[i + 1] > 0) count++;
+        if (type === 0x9 && b[i + 1] > 0) count++;
         i += type === 0xc || type === 0xd ? 1 : 2;
       } else break; // running status yo'q — buzilgan trek
     }

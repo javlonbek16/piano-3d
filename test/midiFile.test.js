@@ -71,7 +71,7 @@ const midiBytes = (events) => {
   return bytes([0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, 0, 96, 0x4d, 0x54, 0x72, 0x6b, len >>> 24, (len >> 16) & 255, (len >> 8) & 255, len & 255, ...trk]);
 };
 
-test('countNoteOns: running status, meta/sysex o`tkaziladi, 10-kanal va vel 0 sanalmaydi', () => {
+test('countNoteOns: running status, meta/sysex o`tkaziladi, vel 0 sanalmaydi, 10-kanal ham sanaladi', () => {
   const b = midiBytes([
     0x00, 0xff, 0x03, 0x02, 0x41, 0x42, // meta (trek nomi)
     0x00, 0x90, 60, 100, // note-on
@@ -79,10 +79,10 @@ test('countNoteOns: running status, meta/sysex o`tkaziladi, 10-kanal va vel 0 sa
     0x10, 60, 0, // running status, vel 0 = note-off
     0x00, 0xf0, 0x03, 1, 2, 0xf7, // sysex
     0x00, 0xc0, 5, // program change (1 bayt)
-    0x00, 0x99, 36, 100, // 10-kanal — sanalmaydi
+    0x00, 0x99, 36, 100, // 10-kanal — sanaladi (parse uni ham o'qiydi)
     0x81, 0x00, 0x91, 64, 80, // 2 baytli delta, 2-kanal note-on
   ]);
-  assert.equal(countNoteOns(b), 3);
+  assert.equal(countNoteOns(b), 4);
 });
 
 test('songFromMidi maxNotes: limitdan ko`p nota — parse qilinmaydi, SongError(size) nota soni bilan', async () => {
