@@ -61,12 +61,20 @@ async function main() {
   let pianist = null;
   const params = new URLSearchParams(location.search);
   if (params.get('pianist') !== '0') {
+    // Standart kamera pianinochi orqasida — klavishlarni yopadi. Foydalanuvchi hali aylantirmagan bo'lsa,
+    // pianinochi kelgach o'ng-old yarim burchakka (azimut ~53°, chegara ±72°) o'tadi.
+    let cameraTouched = false;
+    controls.addEventListener('start', () => (cameraTouched = true));
     const seedParam = params.get('seed');
     const seed = seedParam == null ? 0 : Number.isFinite(Number(seedParam)) ? Number(seedParam) | 0 : hashString(seedParam);
     const p = new Pianist(piano, { seed });
     p.load()
       .then(() => {
         scene.add(p.object3D);
+        if (!cameraTouched) {
+          camera.position.set(1.05, 0.85, 0.85);
+          controls.update();
+        }
         p.setSong(player.song);
         pianist = p;
       })
