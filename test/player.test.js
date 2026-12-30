@@ -304,3 +304,27 @@ test('BUG-1: scheduler taymeri — stop`dan keyin eski id`li tick o`tmaydi (Work
     delete globalThis.Worker;
   }
 });
+
+test('ended: faqat kuy o`z-o`zidan oxiriga yetganda (pauza, oxiriga seek, setSong — yo`q)', async () => {
+  const p = mk(long);
+  const e = (p.engine = fakeEngine());
+  let ended = 0;
+  p.addEventListener('ended', () => ended++);
+  await p.play(); // song 0 = ctx 10.12
+  e.context.currentTime = 12;
+  p._tick();
+  p.pause();
+  p.seek(10);
+  await p.play(); // offset = duration → boshidan
+  p.seek(99);
+  p.setSong(long);
+  assert.equal(ended, 0);
+  await p.play();
+  e.context.currentTime += 11;
+  p._tick();
+  assert.equal(p.playing, false);
+  assert.equal(p.offset, 10);
+  assert.equal(ended, 1);
+  p._tick(); // navbatda qolgan tick qayta chiqarmasin
+  assert.equal(ended, 1);
+});

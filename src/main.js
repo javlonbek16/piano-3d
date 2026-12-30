@@ -7,8 +7,9 @@ import { songFromMidi } from './midi/loadSong.js';
 import { SongError, checkMidiFile, titleFromFileName, sizeDetail, MAX_MIDI_NOTES } from './midi/midiFile.js';
 import { Player } from './player/Player.js';
 import { createControls, DROPPED_ID } from './ui/controls.js';
+import { getLibraryFilter } from './ui/library.js';
 import { attachDropZone } from './ui/dropZone.js';
-import { DEFAULT_SONG_ID, findSong, visibleSongs, loadEntry } from './songs/library.js';
+import { DEFAULT_SONG_ID, LIBRARY, findSong, loadEntry, setCatalog, allSongs, playlist, nextSong, randomSong } from './songs/library.js';
 import { Pianist } from './pianist/Pianist.js';
 import { hashString } from './pianist/reactions.js';
 import { attachUserPlay } from './input/attachUserPlay.js';
@@ -27,6 +28,27 @@ async function loadPiano() {
   return new ProceduralPiano().load();
 }
 
+// Mutopia katalogi (src/songs/catalog.json) — alohida kichik chunk; fayl yo'q bo'lsa glob bo'sh → katalog bo'sh
+const catalogModules = import.meta.glob('./songs/catalog.json', { import: 'default' });
+async function loadCatalog() {
+  const load = catalogModules['./songs/catalog.json'];
+  if (!load) return 0;
+  try {
+    return setCatalog(await load());
+  } catch (err) {
+    console.warn(`[library] katalog yuklanmadi: ${err.message}`);
+    return 0;
+  }
+}
+
+/** ?song= ni yangilash (boshqa parametrlar — model, pianist, seed… — saqlanadi); id null — olib tashlanadi */
+function setSongParam(id) {
+  const url = new URL(location.href);
+  if (id == null) url.searchParams.delete('song');
+  else url.searchParams.set('song', id);
+  if (url.href !== location.href) history.replaceState(history.state, '', url);
+}
+
 const report = (err) => {
   if (err instanceof SongError) console.warn(`[song] ${err.message}`);
   else console.error(err);
@@ -34,10 +56,14 @@ const report = (err) => {
 };
 
 async function main() {
-  // ?song=<id> — boshlang'ich kuy (masalan ?song=test — chekka klavishlar sinovi)
+  // ?song=<id> — boshlang'ich kuy (masalan ?song=test — chekka klavishlar sinovi); katalog id'si ham (katalog avval yuklanadi)
+  await loadCatalog();
   let currentId = new URLSearchParams(location.search).get('song') ?? DEFAULT_SONG_ID;
-  if (!findSong(currentId)) currentId = DEFAULT_SONG_ID;
   let initError = null;
+  if (!findSong(currentId)) {
+    initError = report(new SongError('unknown', currentId));
+    currentId = DEFAULT_SONG_ID;
+  }
   let song;
   try {
     song = await loadEntry(currentId);
@@ -93,6 +119,7 @@ async function main() {
 
   let droppedSong = null;
   let seq = 0; // eng oxirgi tanlov yutadi: kech kelgan eski yuklash e'tiborsiz qoladi
+  let pendingId = null; // yuklanayotgan tanlov: tez-tez Keyingi bosilsa undan keyingisiga o'tiladi
 
   // Eski kuy darhol to'xtaydi, klavish/pedal dam holatiga; chalayotgan bo'lsa yangisi boshidan boshlanadi (AC-12)
   const switchTo = async (next, id) => {
@@ -111,18 +138,26 @@ async function main() {
     if (resume) await player.play();
   };
 
-  /** Kutubxonadan (yoki tashlangan fayl yozuvidan) tanlash. Xatoda joriy kuy o'zgarmaydi. */
-  async function selectSong(id) {
+  /**
+   * Kutubxonadan (yoki tashlangan fayl yozuvidan) tanlash. Xatoda joriy kuy o'zgarmaydi.
+   * Eng oxirgi tanlov yutadi (tez-tez Keyingi/Tasodifiy). autoplay — tanlov hali eng oxirgisi bo'lsa chalish boshlanadi.
+   */
+  async function selectSong(id, { autoplay = false } = {}) {
     const token = ++seq;
+    pendingId = id;
     ui.setStatus('Yuklanmoqda…');
     try {
       const next = id === DROPPED_ID && droppedSong ? droppedSong : await loadEntry(id);
       if (token !== seq) return { ok: false, reason: 'stale' };
       await switchTo(next, id);
+      if (token === seq) pendingId = null;
+      setSongParam(id === DROPPED_ID ? null : id);
       ui.setStatus('');
-      return { ok: true };
+      if (autoplay && token === seq && !player.playing) await player.play();
+      return { ok: true, id };
     } catch (err) {
       if (token === seq) {
+        pendingId = null;
         ui.setSelected(currentId);
         ui.setStatus(report(err));
       }
@@ -139,6 +174,7 @@ async function main() {
       return { ok: false, reason: bad, message: err.message };
     }
     const token = ++seq;
+    pendingId = null;
     ui.setStatus("Fayl o'qilmoqda…");
     try {
       const next = await songFromMidi(await file.arrayBuffer(), titleFromFileName(file.name), { maxNotes: MAX_MIDI_NOTES });
@@ -146,6 +182,7 @@ async function main() {
       droppedSong = next;
       ui.setDropped(next.title);
       await switchTo(next, DROPPED_ID);
+      setSongParam(null);
       ui.setStatus(player.playing ? '' : 'Fayl tayyor — ▶ Play bosing');
       return { ok: true };
     } catch (err) {
@@ -154,10 +191,31 @@ async function main() {
     }
   }
 
+  // Keyingi / Tasodifiy — paneldagi filtr (qidiruv + davomiylik) bo'yicha, filtr bo'sh natija bersa butun ro'yxat
+  const songList = () => playlist(allSongs(), getLibraryFilter());
+  const playNext = (opts) => selectSong(nextSong(songList(), pendingId ?? currentId), opts);
+  const playRandom = (rnd) => selectSong(randomSong(songList(), pendingId ?? currentId, rnd));
+
   const ui = createControls(document.getElementById('controls'), player, {
-    songs: visibleSongs(currentId),
+    // Yashirin yozuv (test) panelda faqat joriy bo'lsa ko'rinadi
+    songs: [...allSongs(), ...LIBRARY.filter((s) => s.hidden)],
     currentId,
     onSelect: selectSong,
+    onNext: () => playNext(),
+    onRandom: () => playRandom(),
+  });
+  // Avto-keyingi: faqat kuy o'z-o'zidan tugaganda (pauza/seek emas); chalish yangi tanlov hali oxirgisi bo'lsa
+  // Fayli yo'q/buzilgan kuy o'tkazib yuboriladi (≤ 3 urinish); orada foydalanuvchi boshqa kuy tanlasa — to'xtaydi
+  player.addEventListener('ended', async () => {
+    if (!ui.autoNext) return;
+    let from = currentId;
+    for (let i = 0; i < 3; i++) {
+      const id = nextSong(songList(), from);
+      const mine = seq + 1;
+      const r = await selectSong(id, { autoplay: true });
+      if (r.ok || seq !== mine) return;
+      from = id;
+    }
   });
   if (initError) ui.setStatus(initError);
   attachDropZone({ onFile: loadFile });
@@ -179,8 +237,8 @@ async function main() {
     renderer.render(scene, camera);
   });
 
-  if (import.meta.env.DEV) {
-    // QA avtomatik tekshiruvi uchun (faqat dev rejim)
+  if (import.meta.env.DEV || import.meta.env.MODE === 'qa') {
+    // QA avtomatik tekshiruvi uchun (dev rejim yoki `npm run build:qa`; oddiy prod build'da bu blok yo'q)
     window.__piano = {
       get song() {
         return player.song;
@@ -188,7 +246,15 @@ async function main() {
       get songId() {
         return currentId;
       },
-      loadSongById: selectSong, // → { ok, reason?, message? }
+      loadSongById: (id) => selectSong(id), // → { ok, id?, reason?, message? } (katalog id'si ham)
+      nextSong: () => playNext(), // Keyingi tugmasi bilan bir xil → { ok, id? }
+      randomSong: (rnd) => playRandom(rnd), // Tasodifiy; rnd — ixtiyoriy () → [0, 1)
+      get autoNext() {
+        return ui.autoNext;
+      },
+      set autoNext(on) {
+        ui.setAutoNext(on);
+      },
       loadFile, // File/Blob ({ name, size, arrayBuffer }) — drop bilan bir xil yo'l
       player,
       piano,

@@ -238,6 +238,7 @@ export class Player extends EventTarget {
       this.offset = this.duration;
       this._stopAudio();
       this._emit();
+      this.dispatchEvent(new Event('ended')); // faqat o'z-o'zidan oxiriga yetganda (pauza/seek'da emas) — avto-keyingi
     }
   }
 
