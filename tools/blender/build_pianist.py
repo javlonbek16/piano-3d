@@ -641,13 +641,14 @@ def hand(sd, sg):
                     u, ['hand_' + sd, fn + '_01_' + sd, fn + '_02_' + sd, fn + '_03_' + sd])
 
     # bosh barmoq: CMC -> MCP -> IP -> uch
-    cmc = H(0.010, 0.013, -0.010)
-    d0 = nrm(f * 0.85 + s_thumb * 0.42 - u * 0.30)
-    mcp = cmc + d0 * 0.038
+    # IK (oktavaga yetish) uchun: CMC oldinroq va kaft tomonda, falangalar uzunroq (30.12, frontend so'rovi)
+    cmc = H(0.022, 0.016, -0.012)
+    d0 = nrm(f * 0.80 + s_thumb * 0.50 - u * 0.30)
+    mcp = cmc + d0 * 0.044
     d1 = nrm(f * 0.90 + s_thumb * 0.22 - u * 0.36)
-    ip = mcp + d1 * 0.028
+    ip = mcp + d1 * 0.033
     d2 = nrm(f * 0.80 + s_thumb * 0.08 - u * 0.60)
-    tip = ip + d2 * 0.023
+    tip = ip + d2 * 0.027
     J['thumb_01_' + sd], J['thumb_02_' + sd], J['thumb_03_' + sd] = cmc, mcp, ip
     J['_tipc_thumb_' + sd] = tip
     up_t = nrm(np.cross(d1, s_thumb)) if sg > 0 else nrm(np.cross(s_thumb, d1))
@@ -1959,6 +1960,10 @@ if STAGE == 'full':
     
 
 # ---------- statistika va eksport ----------
+if '--' in sys.argv and 'tips' in sys.argv[sys.argv.index('--') + 1:]:
+    for sd_ in ('R',):
+        for f_ in FINGERS:
+            print('TIP', f_, np.round(J['tip_%s_%s' % (f_, sd_)] - J['hand_' + sd_], 4), 'base', np.round(J['%s_01_%s' % (f_, sd_)] - J['hand_' + sd_], 4))
 tris = {}
 for ob in COL.objects:
     if ob.type == 'MESH':
@@ -1971,6 +1976,52 @@ bpy.ops.export_scene.gltf(filepath=str(OUT), export_format='GLB', export_yup=Tru
                           export_animation_mode='ACTIONS', export_reset_pose_bones=True,
                           export_skins=True, export_morph=True, export_morph_normal=True,
                           export_tangents=False, export_vertex_color='MATERIAL')
+
+
+
+def split_anim_accessors(path):
+    """bir nechta sampler bo'lishgan output accessor'larni nusxalaydi (three.js makeClipAdditive joyida o'zgartiradi)."""
+    raw = path.read_bytes()
+    jl = struct.unpack('<I', raw[12:16])[0]
+    g = json.loads(raw[20:20 + jl])
+    bo = 20 + jl
+    bl = struct.unpack('<I', raw[bo:bo + 4])[0]
+    bin_ = bytearray(raw[bo + 8:bo + 8 + bl])
+    ncomp = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
+    csize = {5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4}
+    seen, n_new = set(), 0
+    for a in g.get('animations', []):
+        for smp in a['samplers']:
+            ai = smp['output']
+            if ai not in seen:
+                seen.add(ai)
+                continue
+            acc = dict(g['accessors'][ai])
+            bv = g['bufferViews'][acc['bufferView']]
+            assert 'sparse' not in acc and not bv.get('byteStride')
+            ln = acc['count'] * ncomp[acc['type']] * csize[acc['componentType']]
+            st = bv.get('byteOffset', 0) + acc.get('byteOffset', 0)
+            while len(bin_) % 4:
+                bin_.append(0)
+            g['bufferViews'].append({'buffer': 0, 'byteOffset': len(bin_), 'byteLength': ln})
+            bin_ += bin_[st:st + ln]
+            acc['bufferView'] = len(g['bufferViews']) - 1
+            acc.pop('byteOffset', None)
+            g['accessors'].append(acc)
+            smp['output'] = len(g['accessors']) - 1
+            n_new += 1
+    while len(bin_) % 4:
+        bin_.append(0)
+    g['buffers'][0]['byteLength'] = len(bin_)
+    js = json.dumps(g, separators=(',', ':')).encode()
+    js += b' ' * (-len(js) % 4)
+    out = struct.pack('<III', 0x46546C67, 2, 12 + 8 + len(js) + 8 + len(bin_))
+    out += struct.pack('<II', len(js), 0x4E4F534A) + js + struct.pack('<II', len(bin_), 0x004E4942) + bytes(bin_)
+    path.write_bytes(out)
+    return n_new
+
+
+N_SPLIT = split_anim_accessors(OUT) if STAGE == 'full' else 0
 
 with open(OUT, 'rb') as fh:
     fh.read(12)
@@ -2014,6 +2065,9 @@ if any(w != 0 for w in hm.get('weights', [])):
 need_clips = ['pose_sit', 'idle_breath', 'sway_slow', 'sway_fast', 'nod', 'hands_lap', 'bow_seated']
 anims = {a['name']: a for a in gltf.get('animations', [])}
 problems += ['klip yo\'q: ' + c for c in need_clips if c not in anims]
+outs = [smp['output'] for a in gltf.get('animations', []) for smp in a['samplers']]
+if len(outs) != len(set(outs)):
+    problems.append('kliplar output accessor bo\'lishadi')
 joints = len(gltf['skins'][0]['joints']) if gltf.get('skins') else 0
 size_mb = OUT.stat().st_size / 1e6
 tri_pianist = tris.get('pianist_body', 0) + tris.get('pianist_head', 0)
@@ -2037,7 +2091,7 @@ print('PIANIST_STATS', json.dumps({
     'triangles': tri_pianist, 'triangles_bench': tris.get('bench', 0), 'total_with_bench': tri_pianist + tris.get('bench', 0),
     'budget_35k': tri_pianist + tris.get('bench', 0) <= 35000,
     'size_mb': round(size_mb, 2), 'materials': mats, 'joints': joints, 'morph_targets': tnames,
-    'clips': durs, 'extensions': gltf.get('extensionsUsed', []), 'problems': problems}))
+    'clips': durs, 'split_accessors': N_SPLIT, 'extensions': gltf.get('extensionsUsed', []), 'problems': problems}))
 print('PIANIST_OK' if not problems else 'PIANIST_FAIL')
 if problems:
     sys.exit(1)
