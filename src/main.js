@@ -4,7 +4,7 @@ import { ProceduralPiano } from './piano/ProceduralPiano.js';
 import { GltfPiano } from './piano/GltfPiano.js';
 import { KeyAnimator } from './piano/KeyAnimator.js';
 import { songFromMidi } from './midi/loadSong.js';
-import { SongError, checkMidiFile, titleFromFileName } from './midi/midiFile.js';
+import { SongError, checkMidiFile, titleFromFileName, sizeDetail, MAX_MIDI_NOTES } from './midi/midiFile.js';
 import { Player } from './player/Player.js';
 import { createControls, DROPPED_ID } from './ui/controls.js';
 import { attachDropZone } from './ui/dropZone.js';
@@ -90,14 +90,14 @@ async function main() {
   async function loadFile(file) {
     const bad = checkMidiFile(file);
     if (bad) {
-      const err = new SongError(bad);
+      const err = new SongError(bad, bad === 'size' ? sizeDetail(file.size) : undefined);
       ui.setStatus(report(err));
       return { ok: false, reason: bad, message: err.message };
     }
     const token = ++seq;
     ui.setStatus("Fayl o'qilmoqda…");
     try {
-      const next = await songFromMidi(await file.arrayBuffer(), titleFromFileName(file.name));
+      const next = await songFromMidi(await file.arrayBuffer(), titleFromFileName(file.name), { maxNotes: MAX_MIDI_NOTES });
       if (token !== seq) return { ok: false, reason: 'stale' };
       droppedSong = next;
       ui.setDropped(next.title);

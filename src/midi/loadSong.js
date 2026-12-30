@@ -1,5 +1,5 @@
 // Song: { title, duration, notes: [{midi, time, dur, vel}], pedals: [{time, value}] } — vaqt soniyada.
-import { SongError, hasMidiHeader } from './midiFile.js';
+import { SongError, hasMidiHeader, countNoteOns, sizeDetail } from './midiFile.js';
 import { parseMidi } from './parseMidi.js';
 
 const LO = 21;
@@ -33,10 +33,14 @@ const normalize = (song) => {
 
 /**
  * MIDI fayl (ArrayBuffer) → Song. CC64 (sustain) pedals'ga o'tadi. Xato bo'lsa SongError (header | parse | notes).
- * Brauzerda parse Web Worker'da (katta fayl UI'ni qotirmasin — BUG-3), node testlarida shu oqimda.
+ * maxNotes — drag & drop limiti (parse'dan oldin sanaladi). Brauzerda parse Web Worker'da (katta fayl UI'ni qotirmasin — BUG-3), node testlarida shu oqimda.
  */
-export async function songFromMidi(buffer, title) {
+export async function songFromMidi(buffer, title, { maxNotes = Infinity } = {}) {
   if (!hasMidiHeader(buffer)) throw new SongError('header');
+  if (Number.isFinite(maxNotes)) {
+    const n = countNoteOns(buffer);
+    if (n > maxNotes) throw new SongError('size', sizeDetail(buffer.byteLength, n));
+  }
   let raw;
   try {
     raw = typeof Worker === 'undefined' ? await parseMidi(buffer) : await parseInWorker(buffer);

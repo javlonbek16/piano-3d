@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_MIDI_BYTES, SongError, checkMidiFile, hasMidiHeader, titleFromFileName } from '../src/midi/midiFile.js';
+import { MAX_MIDI_BYTES, SongError, checkMidiFile, hasMidiHeader, titleFromFileName, sizeDetail, countNoteOns } from '../src/midi/midiFile.js';
 import { songFromMidi, loadSong } from '../src/midi/loadSong.js';
 
 const MTHD = [0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6];
@@ -31,7 +31,9 @@ test('SongError: reason va o`zbekcha xabar', () => {
   const e = new SongError('missing', '/midi/x.mid');
   assert.equal(e.reason, 'missing');
   assert.equal(e.message, "Kuy fayli yo'q: /midi/x.mid");
-  assert.equal(new SongError('size').message, 'Fayl juda katta: 5 MB dan oshmasligi kerak');
+  assert.equal(new SongError('size').message, 'Fayl juda katta, limit 2 MB / 100k nota');
+  assert.equal(new SongError('size', sizeDetail(3.4 * 1024 * 1024)).message, 'Fayl juda katta (3.4 MB), limit 2 MB / 100k nota');
+  assert.equal(sizeDetail(1.25 * 1024 * 1024, 131000), '1.3 MB / 131 000 nota');
 });
 
 test('fayl nomidan sarlavha', () => {
@@ -60,4 +62,30 @@ test('loadSong(.mid): index.html (200), 404 va tarmoq xatosi — SongError(missi
     globalThis.fetch = fake;
     await assert.rejects(loadSong('/midi/fur_elise.mid', 'Für Elise'), (e) => e instanceof SongError && e.reason === 'missing');
   }
+});
+
+// MThd + bitta MTrk: running status, meta, sysex, 10-kanal va velocity 0 (note-off) bilan
+const midiBytes = (events) => {
+  const trk = [...events, 0x00, 0xff, 0x2f, 0x00];
+  const len = trk.length;
+  return bytes([0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, 0, 96, 0x4d, 0x54, 0x72, 0x6b, len >>> 24, (len >> 16) & 255, (len >> 8) & 255, len & 255, ...trk]);
+};
+
+test('countNoteOns: running status, meta/sysex o`tkaziladi, 10-kanal va vel 0 sanalmaydi', () => {
+  const b = midiBytes([
+    0x00, 0xff, 0x03, 0x02, 0x41, 0x42, // meta (trek nomi)
+    0x00, 0x90, 60, 100, // note-on
+    0x10, 62, 90, // running status note-on
+    0x10, 60, 0, // running status, vel 0 = note-off
+    0x00, 0xf0, 0x03, 1, 2, 0xf7, // sysex
+    0x00, 0xc0, 5, // program change (1 bayt)
+    0x00, 0x99, 36, 100, // 10-kanal — sanalmaydi
+    0x81, 0x00, 0x91, 64, 80, // 2 baytli delta, 2-kanal note-on
+  ]);
+  assert.equal(countNoteOns(b), 3);
+});
+
+test('songFromMidi maxNotes: limitdan ko`p nota — parse qilinmaydi, SongError(size) nota soni bilan', async () => {
+  const b = midiBytes([0x00, 0x90, 60, 100, 0x10, 62, 90, 0x10, 64, 90]);
+  await assert.rejects(songFromMidi(b, 't', { maxNotes: 2 }), (e) => e.reason === 'size' && /\/ 3 nota\), limit/.test(e.message));
 });

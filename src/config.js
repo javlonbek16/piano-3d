@@ -18,3 +18,7 @@ export const VISUAL_OFFSET_MS = 0;
 // Audio rejalashtirish oynasi
 export const SCHEDULE_AHEAD_S = 0.25;
 export const SCHEDULER_INTERVAL_MS = 25;
+
+// Drag & drop MIDI limiti (team-lead qarori 30.12, qaytarish mumkin): oshsa parse qilinmaydi (BUG-3)
+export const MIDI_MAX_BYTES = 2 * 1024 * 1024;
+export const MIDI_MAX_NOTES = 100_000;
