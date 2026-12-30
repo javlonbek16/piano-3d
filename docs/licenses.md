@@ -76,6 +76,29 @@ Tavsiya: 1-bosqichga kiritmaslik. Kiritilsa — (a) 1-qismdan 2–3 daqiqalik pa
 - PD manbalar ham ko'rsatiladi (shart emas, lekin to'g'ri): Mutopia Project va tersuvchi nomi
 - Tanlangan Kan-kan, Oqqush ko'li, Arining parvozi, Kanon manbalari (yuklangandan keyin)
 
+### 5.1. Panel ro'yxati (ilova shu jadvaldan avtomatik yig'adi)
+
+Ilovadagi "Litsenziyalar" paneli **faqat** shu ikki belgi orasidagi jadval qatorlarini ko'rsatadi (`src/ui/licensesData.js`).
+Format: 5 ustun — Guruh · Asar / resurs · Muallif / manba · Litsenziya · Havola. Katakda `|` belgisi bo'lmasin;
+bo'sh katak — `—`. Havola `https://` bilan boshlanadi yoki `—`. Guruhlar panelda jadvaldagi birinchi uchrash tartibida chiqadi.
+Yangi kuy/resurs qo'shilsa — shu jadvalga qator qo'shiladi, kod o'zgarmaydi.
+
+<!-- panel:start -->
+| Guruh | Asar / resurs | Muallif / manba | Litsenziya | Havola |
+|---|---|---|---|---|
+| Ovoz | Salamander Grand Piano | Alexander Holm | CC BY 3.0 | https://archive.org/details/SalamanderGrandPianoV3 |
+| Kuylar | Bax, Prelyudiya C-dur BWV 846 | Mutopia Project, Tobias Erbsland | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=5 |
+| Kuylar | Betxoven, Für Elise WoO 59 | Mutopia Project, Stelios Samelis | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=931 |
+| Kuylar | Betxoven, Oydin sonata op. 27 no. 2, 1-qism | Mutopia Project, Stewart Holmes | CC BY-SA 2.5 | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=276 |
+| Kuylar | Motsart, Turk marshi (KV 331, 3-qism) | Mutopia Project, Rune Zedeler, Chris Sawer | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=108 |
+| Kuylar | Shopen, Noktyurn op. 9 no. 2 | Mutopia Project, Renato Biolcati Rinaldi | CC BY-SA 3.0 | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1590 |
+| Kuylar | Sati, Gymnopédie no. 1 | Mutopia Project, Evin Robertson | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=37 |
+| Kuylar | Joplin, The Entertainer | Mutopia Project, Chris Sawer | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=263 |
+| 3D modellar | Konsert royali (grand piano) | piano-3d loyihasining o'z ishi — Blender bpy skripti tools/blender/build_piano.py | O'z ishimiz | — |
+| 3D modellar | Pianinochi | piano-3d loyihasining o'z ishi — Blender bpy skripti tools/blender/build_pianist.py | O'z ishimiz | — |
+| Kutubxonalar | three, tone, @tonejs/midi | npm paketlari | MIT | — |
+<!-- panel:end -->
+
 ## 6. Yuklash ro'yxati (Javlonbek "ha" berganidan keyin)
 
 Hajm sahifadan olingan; "?" — sahifada ko'rsatilmagan (MIDI odatda 0.1 MB dan kam).

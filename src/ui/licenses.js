@@ -1,45 +1,10 @@
-// Litsenziyalar paneli (TZ F7, AC-20). Matn docs/licenses.md 1, 3 va 5-bo'limlaridan; yangilansa — faqat LICENSES.
-// Faqat library.js da fayli bor kuylar. DOM faqat chaqirilganda quriladi — import paytida document'ga tegilmaydi (node testi).
-// Havolalar faqat matn/<a>: yuklashda tarmoq so'rovi yo'q.
+// Litsenziyalar paneli (TZ F7, AC-20). Qatorlar docs/licenses.md 5.1-bo'limidagi jadvaldan build/dev paytida
+// avtomatik olinadi (Vite ?raw) — yangi kuy/resurs uchun faqat o'sha jadvalga qator qo'shiladi.
+// DOM faqat chaqirilganda quriladi. Havolalar faqat <a>: yuklashda tarmoq so'rovi yo'q.
+import licensesMd from '../../docs/licenses.md?raw';
+import { parseLicenses } from './licensesData.js';
 
-const CC_BY_3 = 'https://creativecommons.org/licenses/by/3.0/';
-const CC_BY_SA_25 = 'https://creativecommons.org/licenses/by-sa/2.5/';
-const CC_BY_SA_3 = 'https://creativecommons.org/licenses/by-sa/3.0/';
-const mutopia = (id) => `https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=${id}`;
-
-/** { group, title, author?, license, licenseUrl?, url? } — guruhlar shu tartibda chiqadi */
-export const LICENSES = [
-  {
-    group: 'Ovoz',
-    title: 'Salamander Grand Piano',
-    author: 'Alexander Holm',
-    license: 'CC BY 3.0',
-    licenseUrl: CC_BY_3,
-    url: 'https://archive.org/details/SalamanderGrandPianoV3',
-  },
-  { group: 'Kuylar (MIDI)', title: 'Bax, Prelyudiya C-dur BWV 846', author: 'Mutopia Project, Tobias Erbsland', license: 'Public Domain', url: mutopia(5) },
-  { group: 'Kuylar (MIDI)', title: 'Betxoven, Für Elise WoO 59', author: 'Mutopia Project, Stelios Samelis', license: 'Public Domain', url: mutopia(931) },
-  {
-    group: 'Kuylar (MIDI)',
-    title: 'Betxoven, Oydin sonata op. 27 no. 2, 1-qism',
-    author: 'Mutopia Project, Stewart Holmes',
-    license: 'CC BY-SA 2.5',
-    licenseUrl: CC_BY_SA_25,
-    url: mutopia(276),
-  },
-  { group: 'Kuylar (MIDI)', title: 'Motsart, Turk marshi (KV 331, 3-qism)', author: 'Mutopia Project, Rune Zedeler, Chris Sawer', license: 'Public Domain', url: mutopia(108) },
-  {
-    group: 'Kuylar (MIDI)',
-    title: 'Shopen, Noktyurn op. 9 no. 2',
-    author: 'Mutopia Project, Renato Biolcati Rinaldi',
-    license: 'CC BY-SA 3.0',
-    licenseUrl: CC_BY_SA_3,
-    url: mutopia(1590),
-  },
-  { group: 'Kuylar (MIDI)', title: 'Sati, Gymnopédie no. 1', author: 'Mutopia Project, Evin Robertson', license: 'Public Domain', url: mutopia(37) },
-  { group: 'Kuylar (MIDI)', title: 'Joplin, The Entertainer', author: 'Mutopia Project, Chris Sawer', license: 'Public Domain', url: mutopia(263) },
-  { group: 'Kutubxonalar', title: 'three, tone, @tonejs/midi', license: 'MIT' },
-];
+export const LICENSES = parseLicenses(licensesMd);
 
 const NOTE = "Asarlarning o'zi jamoat mulki (PD); kuylardagi litsenziya MIDI fayl / aranjirovkaga tegishli.";
 
