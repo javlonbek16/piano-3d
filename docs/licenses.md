@@ -39,11 +39,11 @@ Hamma asarlarning muallif huquqi tugagan (PD). Pastdagi litsenziya — **MIDI fa
 | 4 | Motsart, Turk marshi (KV 331, 3-qism) | Mutopia id 108 | Rune Zedeler, Chris Sawer | PD | ✅ |
 | 5 | Shopen, Noktyurn op. 9 no. 2 | Mutopia id 1590 | Renato Biolcati Rinaldi (G. Schirmer 1881) | CC BY-SA 3.0 | ✅ |
 | 6 | Sati, Gymnopédie no. 1 | Mutopia id 37 | Evin Robertson (Dover) | PD | ✅ |
-| 7 | Pachelbel, Kanon D-dur | ❌ Pianino uchun ishonchli manba topilmadi. Variantlar: (a) MuseScore "Canon in D (easy)" https://musescore.com/user/3349846/scores/1376056 — PD Mark, yuklash uchun akkaunt kerak; (b) Mutopia id 1700 — faqat skripka, CC BY 3.0, aranjirovka manbasi mfiles.co.uk; (c) **tavsiya:** frontend PD partituradan qisqa aranjirovkani o'zi JSON qilib yozadi (Bax kabi) | — | (a) PD Mark, (b) CC BY 3.0, (c) o'zimizniki | ⚠️ |
-| 8 | Rimskiy-Korsakov, Arining parvozi | Mutopia'da yo'q. (a) free-scores.com #12672 — tersuvchi PD deb e'lon qilgan, IMSLP klavirdan (sahifa bot-tekshiruv bilan yopiq); (b) MidiShow id 130067 — CC0 deb belgilangan; (c) IMSLP, Raxmaninov transkripsiyasi (J. Knuth) — CC BY-NC-SA 3.0 | (a) noma'lum, (b) noma'lum, (c) Jürgen Knuth | (a) PD, (b) CC0, (c) BY-NC-SA | ⚠️ (a) tavsiya |
+| 7 | Pachelbel, Kanon D-dur | ❌ Pianino uchun ishonchli manba topilmadi. Variantlar: (a) MuseScore "Canon in D (easy)" https://musescore.com/user/3349846/scores/1376056 — PD Mark, yuklash uchun akkaunt kerak; (b) Mutopia id 1700 — faqat skripka, CC BY 3.0, aranjirovka manbasi mfiles.co.uk; (c) **tavsiya:** frontend PD partituradan qisqa aranjirovkani o'zi JSON qilib yozadi (Bax kabi) | o'z aranjirovkamiz ((c) variant) | (a) PD Mark, (b) CC BY 3.0, (c) o'zimizniki | ✅ **o'z aranjirovkamiz, PD kompozitsiya — fayl yuklanmaydi**, `src/songs/canon.js`, generator `scripts/gen-arrangements.mjs` (30.12); manbalar faqat ma'lumot uchun |
+| 8 | Rimskiy-Korsakov, Arining parvozi | Mutopia'da yo'q. (a) free-scores.com #12672 — tersuvchi PD deb e'lon qilgan, IMSLP klavirdan (sahifa bot-tekshiruv bilan yopiq); (b) MidiShow id 130067 — CC0 deb belgilangan; (c) IMSLP, Raxmaninov transkripsiyasi (J. Knuth) — CC BY-NC-SA 3.0 | o'z aranjirovkamiz | o'zimizniki | ✅ **o'z aranjirovkamiz, PD kompozitsiya — fayl yuklanmaydi**, `src/songs/bumblebee.js`, generator `scripts/gen-arrangements.mjs` (30.12); manbalar faqat ma'lumot uchun |
 | 9 | Joplin, The Entertainer | Mutopia id 263 | Chris Sawer (1902 asl nashr) | PD | ✅ |
-| 10 | Offenbax, Kan-kan (Galop infernal) | Mutopia'da yo'q. (a) **tavsiya:** isiliconx "Another Can-Can" — Heugel 1862 klavirining qisqartmasi, Noctave'ning CC0 MusicXML'idan, MIDI GitHub repoda https://isiliconx.github.io/astra6-musicalvariations/ ; (b) MuseScore, Austin Kitchell "Infernally Hard Galop" — CC0, juda qiyin; (c) vivace-music.org, gabriel_j_young — CC0 (PDMX) | (a) Noctave / isiliconx | CC0 | ⚠️ |
-| 11 | Chaykovskiy, Oqqush ko'li (II parda, No. 10 "Sahna") | (a) **tavsiya:** MuseScore, kevinhoras — https://musescore.com/user/9988566/scores/12916384 (N. Kashkin pianino aranjirovkasi, k. 1920 vafot etgan, PD), yuklash uchun akkaunt kerak; (b) free-scores #33971 — E. Langer aranjirovkasi, PD, faqat PDF; (c) Mutopia id 896 "Napolitan Dance" — truba+pianino, PD (asosiy mavzu emas) | Kashkin / kevinhoras | CC0 | ⚠️ |
+| 10 | Offenbax, Kan-kan (Galop infernal) | Mutopia'da yo'q. (a) **tavsiya:** isiliconx "Another Can-Can" — Heugel 1862 klavirining qisqartmasi, Noctave'ning CC0 MusicXML'idan, MIDI GitHub repoda https://isiliconx.github.io/astra6-musicalvariations/ ; (b) MuseScore, Austin Kitchell "Infernally Hard Galop" — CC0, juda qiyin; (c) vivace-music.org, gabriel_j_young — CC0 (PDMX) | o'z aranjirovkamiz | o'zimizniki | ✅ **o'z aranjirovkamiz, PD kompozitsiya — fayl yuklanmaydi**, `src/songs/cancan.js`, generator `scripts/gen-arrangements.mjs` (30.12); manbalar faqat ma'lumot uchun |
+| 11 | Chaykovskiy, Oqqush ko'li (II parda, No. 10 "Sahna") | (a) **tavsiya:** MuseScore, kevinhoras — https://musescore.com/user/9988566/scores/12916384 (N. Kashkin pianino aranjirovkasi, k. 1920 vafot etgan, PD), yuklash uchun akkaunt kerak; (b) free-scores #33971 — E. Langer aranjirovkasi, PD, faqat PDF; (c) Mutopia id 896 "Napolitan Dance" — truba+pianino, PD (asosiy mavzu emas) | o'z aranjirovkamiz | o'zimizniki | ✅ **o'z aranjirovkamiz, PD kompozitsiya — fayl yuklanmaydi**, `src/songs/swan-lake.js`, generator `scripts/gen-arrangements.mjs` (30.12); manbalar faqat ma'lumot uchun |
 | 12 | Raxmaninov, 3-konsert op. 30 (ixtiyoriy) | 4-bo'limga qarang | — | — | ⚠️ |
 
 **CC BY-SA ogohlantirishi (Oydin sonata, Shopen):** faylni o'zgartirsak (JSON'ga o'tkazish, qisqartirish) — natija ham CC BY-SA bo'ladi va mualliflar ko'rsatiladi. Shaxsiy lokal loyiha uchun muammo emas.
@@ -74,7 +74,7 @@ Tavsiya: 1-bosqichga kiritmaslik. Kiritilsa — (a) 1-qismdan 2–3 daqiqalik pa
 - Beethoven, Moonlight Sonata — Mutopia Project, Stewart Holmes — CC BY-SA 2.5
 - Chopin, Nocturne op. 9 no. 2 — Mutopia Project, Renato Biolcati Rinaldi — CC BY-SA 3.0
 - PD manbalar ham ko'rsatiladi (shart emas, lekin to'g'ri): Mutopia Project va tersuvchi nomi
-- Tanlangan Kan-kan, Oqqush ko'li, Arining parvozi, Kanon manbalari (yuklangandan keyin)
+- Kanon, Arining parvozi, Kan-kan, Oqqush ko'li — PD kompozitsiya, aranjirovka: loyihaning o'zi (5.1 jadvalida)
 
 ### 5.1. Panel ro'yxati (ilova shu jadvaldan avtomatik yig'adi)
 
@@ -94,6 +94,10 @@ Yangi kuy/resurs qo'shilsa — shu jadvalga qator qo'shiladi, kod o'zgarmaydi.
 | Kuylar | Shopen, Noktyurn op. 9 no. 2 | Mutopia Project, Renato Biolcati Rinaldi | CC BY-SA 3.0 | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1590 |
 | Kuylar | Sati, Gymnopédie no. 1 | Mutopia Project, Evin Robertson | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=37 |
 | Kuylar | Joplin, The Entertainer | Mutopia Project, Chris Sawer | Public Domain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=263 |
+| Kuylar | Pachelbel, Kanon D-dur | Kompozitsiya PD (Johann Pachelbel); aranjirovka — piano-3d loyihasining o'z ishi | Public Domain (kompozitsiya), aranjirovka — o'z ishimiz | — |
+| Kuylar | Rimskiy-Korsakov, Arining parvozi | Kompozitsiya PD (Nikolay Rimskiy-Korsakov); aranjirovka — piano-3d loyihasining o'z ishi | Public Domain (kompozitsiya), aranjirovka — o'z ishimiz | — |
+| Kuylar | Offenbach, Kan-kan (Galop infernal) | Kompozitsiya PD (Jacques Offenbach); aranjirovka — piano-3d loyihasining o'z ishi | Public Domain (kompozitsiya), aranjirovka — o'z ishimiz | — |
+| Kuylar | Chaykovskiy, Oqqush ko'li (II parda sahnasi) | Kompozitsiya PD (Pyotr Chaykovskiy); aranjirovka — piano-3d loyihasining o'z ishi | Public Domain (kompozitsiya), aranjirovka — o'z ishimiz | — |
 | 3D modellar | Konsert royali (grand piano) | piano-3d loyihasining o'z ishi — Blender bpy skripti tools/blender/build_piano.py | O'z ishimiz | — |
 | 3D modellar | Pianinochi | piano-3d loyihasining o'z ishi — Blender bpy skripti tools/blender/build_pianist.py | O'z ishimiz | — |
 | Kutubxonalar | three, tone, @tonejs/midi | npm paketlari | MIT | — |
@@ -114,9 +118,9 @@ Hajm sahifadan olingan; "?" — sahifada ko'rsatilmagan (MIDI odatda 0.1 MB dan 
 | `public/midi/chopin_op9_2.mid` | https://www.mutopiaproject.org/ftp/ChopinFF/O9/chopin_nocturne_op9_n2/chopin_nocturne_op9_n2.mid | ? | CC BY-SA 3.0 | Mutopia, R. Biolcati Rinaldi |
 | `public/midi/gymnopedie_1.mid` | https://www.mutopiaproject.org/ftp/SatieE/gymnopedie_1/gymnopedie_1.mid | ? | PD | Mutopia, Evin Robertson |
 | `public/midi/entertainer.mid` | https://www.mutopiaproject.org/ftp/JoplinS/entertainer/entertainer.mid | ? | PD | Mutopia, Chris Sawer |
-| `public/midi/bumblebee.mid` | free-scores.com #12672 (⚠️ qo'lda ochib, litsenziyani tekshirib yuklash) | ? | PD | tersuvchi nomi sahifadan |
-| `public/midi/cancan.mid` | isiliconx/astra6-musicalvariations repo (⚠️ litsenziya faylini tekshirish) | ? | CC0 | Noctave, isiliconx |
-| `public/midi/swan_lake.mid` | https://musescore.com/user/9988566/scores/12916384 (akkaunt kerak) | ? | CC0 | kevinhoras, arr. N. Kashkin |
-| `public/midi/canon.mid` | tavsiya — JSON kodda (7-qator, (c)); yoki MuseScore 3349846 (akkaunt) | ? | PD Mark | — |
+| ~~`public/midi/bumblebee.mid`~~ | o'z aranjirovkamiz, PD kompozitsiya — **fayl yuklanmaydi**: `src/songs/bumblebee.js`, generator `scripts/gen-arrangements.mjs` (30.12) | — | PD (kompozitsiya) | — |
+| ~~`public/midi/cancan.mid`~~ | o'z aranjirovkamiz, PD kompozitsiya — **fayl yuklanmaydi**: `src/songs/cancan.js`, generator `scripts/gen-arrangements.mjs` (30.12) | — | PD (kompozitsiya) | — |
+| ~~`public/midi/swan_lake.mid`~~ | o'z aranjirovkamiz, PD kompozitsiya — **fayl yuklanmaydi**: `src/songs/swan-lake.js`, generator `scripts/gen-arrangements.mjs` (30.12) | — | PD (kompozitsiya) | — |
+| ~~`public/midi/canon.mid`~~ | o'z aranjirovkamiz, PD kompozitsiya — **fayl yuklanmaydi**: `src/songs/canon.js`, generator `scripts/gen-arrangements.mjs` (30.12) | — | PD (kompozitsiya) | — |
 | Bax prelyudiya | yuklanmaydi — frontend JSON qilib yozadi (manba Mutopia id 5, PD) | — | PD | Mutopia, T. Erbsland |
 | Raxmaninov 3 | tavsiya — 1-bosqichda yo'q (4-bo'lim) | — | — | — |
