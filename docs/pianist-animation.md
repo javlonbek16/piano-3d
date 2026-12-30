@@ -25,6 +25,7 @@ Asos: decisions.md 29.12 — Javlonbek: to'liq odam Blender'da noldan, "har xil 
 - Bo'sh nuqtalar (empty): `tip_<finger>_L|R` (uch — uzunlik o'lchovi), `ik_hand_L|R`, `pole_elbow_L|R`, `look_target`; bench ichida `seat`.
 - Shape key (head mesh `pianist_head`, glTF morph target nomlari saqlansin): `blink_L, blink_R, brow_up, brow_down, mouth_serious, mouth_focused, mouth_smile, jaw_open`.
 - Kliplar: `pose_sit` (asos), `idle_breath` (loop 4 s), `sway_slow`, `sway_fast` (additive loop), `nod` (additive, 0.4 s), `hands_lap`, `bow_seated` (v1), `bow_stand` (v2, ixtiyoriy).
+- Aniqlik (TA bilan 29.12): `bench` — statik node pianist.glb ichida (~2k, budjetdan tashqari), `seat` uning bolasi. Additive kliplar oddiy klip sifatida eksport qilinadi, 0-kadri = `pose_sit`; frontend yuklashda `makeClipAdditive(clip, 0)`. `ik_*`/`pole_*`/`look_target` — `root` bolasi; `tip_*` — `<finger>_03` bolasi. Tos joyi (z ≈ 0.70) oyoq `pedal_sustain` ga yetmasa oldinga suriladi, lekin ustuvorlik — qo'llarning key_021…key_108 ga yetishi.
 - Budjet: ≤ 30k uchburchak, 1 SkinnedMesh + bosh, tekstura ≤ 1024²; piano (46k) bilan jami < 100k.
 
 ## 4. Reaksiya qatlami (`reactions.js`, f(t, seed))

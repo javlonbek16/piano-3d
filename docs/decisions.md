@@ -13,3 +13,4 @@ Format: sana · kim · qaror · sabab · qaytarish mumkinmi
 - 29.12 · Javlonbek (team-lead sessiyasida: "har xil reactionlar haqiqy bo'lsin") · Pianinochi tirik ko'rinsin: nafas, ko'z qisish, qo'llarga/notaga qarash, musiqaga qarab tana tebranishi va bosh irg'ashi (tempo/dinamikaga bog'liq), yuz ifodalari (shape key: jiddiy, berilgan, tabassum), kuy oxirida tabassum/ta'zim · ha
 - 29.12 · Javlonbek (team-lead sessiyasida, variant "Ha, ovoz namunalari ham") · 6 ta Mutopia MIDI + Salamander minimal (30 mp3, 2 MB) yuklandi, USE_SAMPLES=true (feat/stage2 cc08676) · ha
 - 29.12 · team-lead · Pianinochi animatsiyasi: aralash yo'l (bake + jonli IK), docs/pianist-animation.md; v1 da ta'zim o'tirgan holda, tik turib ta'zim v2'da · architect tavsiyasi · ha
+- 30.12 · team-lead · Drag&drop MIDI limiti: ≤2 MB va ≤100k nota, oshsa xabar chiqadi (config.js) · 4.9 MB fayl daqiqalab parse bo'ldi · ha
