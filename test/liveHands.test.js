@@ -142,3 +142,29 @@ test('jonli: allOff — hamma barmoq ko`tariladi', () => {
   const out = lh.sample(1.2 + RELEASE_LIFT + 0.01);
   assert.ok(out.hands.every((o) => o.fingers.every((fo) => fo.weight === 0)));
 });
+
+test('jonli (BUG-5): o`ng qo`l sohasida 6–7 notali akkord — ortiqcha nota chap qo`lga o`tmaydi, qo`llar kesishmaydi', () => {
+  for (const chord of [[60, 62, 64, 65, 67, 69], [60, 62, 64, 65, 67, 69, 71]]) {
+    const lh = mk();
+    const res = chord.map((m) => lh.noteOn(m, 0.6, 1));
+    res.forEach((r, i) => assert.ok(r === null || r.hand === 1, `${chord[i]} chap qo'lga berildi`));
+    const [L, R] = lh.sample(1 + LIVE_APPROACH + 0.2).hands;
+    assert.ok(L.x < R.x, `kesishdi: L ${L.x} R ${R.x}`);
+    assert.ok(R.center - L.center >= MIN_HAND_GAP - 0.5 - 1e-9);
+  }
+  // Chap qo'l ham simmetrik: ortiqcha pastki nota o'ng qo'lga o'tmaydi
+  const lh = mk();
+  const res = [57, 55, 53, 52, 50, 48].map((m) => lh.noteOn(m, 0.6, 1));
+  res.forEach((r) => assert.ok(r === null || r.hand === 0));
+  const [L, R] = lh.sample(1.3).hands;
+  assert.ok(L.x < R.x);
+});
+
+test('jonli (BUG-5): o`ng qo`l 5 nota ushlab turibdi, keyin yuqoriroq 6-nota — o`ng qo`lda qoladi', () => {
+  const lh = mk();
+  [60, 62, 64, 65, 67].forEach((m, i) => lh.noteOn(m, 0.6, 1 + i * 0.1));
+  const r = lh.noteOn(69, 0.6, 2);
+  assert.ok(r === null || r.hand === 1, 'yuqori nota chap qo`lga berildi');
+  const [L, R] = lh.sample(2.3).hands;
+  assert.ok(L.x < R.x);
+});

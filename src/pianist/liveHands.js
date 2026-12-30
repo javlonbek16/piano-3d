@@ -131,7 +131,9 @@ export class LiveHands {
     const span = (list) => (list.length ? Math.max(w, ...list.map((n) => n.w)) - Math.min(w, ...list.map((n) => n.w)) : 0);
     if (mine.length >= 5 || span(mine) > MAX_SPAN) {
       const ok = other.length < 5 && span(other) <= MAX_SPAN;
-      const order = !other.length || (o === 0 ? w <= Math.min(...mine.map((n) => n.w)) : w >= Math.max(...mine.map((n) => n.w)));
+      // Ikkinchi qo'l faqat o'z tomonidagi notani oladi (chap — pastdagini, o'ng — yuqoridagini), u bo'sh bo'lsa ham:
+      // aks holda o'ng qo'ldan oshgan yuqori nota chap qo'lga tushib qo'llar kesishadi (BUG-5)
+      const order = o === 0 ? w <= Math.min(...mine.map((n) => n.w)) : w >= Math.max(...mine.map((n) => n.w));
       if (ok && order) return o;
     }
     return h;

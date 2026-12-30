@@ -42,3 +42,35 @@ test('FPP (review): sichqoncha bosib turganda V — chiqishda orbit oddiy rejimd
   lock(true);
   assert.equal(controls.enabled, true, 'oddiy rejimda o`chiq qolib ketdi');
 });
+
+test('FPP (BUG-6): kamera qotiriladi — qo`llar/bosh qimirlasa ham ekrandagi nuqta o`sha klavish', () => {
+  const camera = new PerspectiveCamera(40, 1.6, 0.02, 50);
+  const controls = { enabled: true, target: new Vector3(), update() {} };
+  const pianist = {
+    ready: true,
+    lastUpdateT: 0,
+    firstPerson: false,
+    setFirstPerson(on) { this.firstPerson = on; },
+    layout: { y: { 60: 0.75 }, z: { 60: 0.1 } },
+    live: { chestX: 0 },
+    eyeWorld: new Vector3(0, 1.25, 0.55),
+    handsX: [-0.2, 0.2],
+  };
+  const fpp = new FppView({ camera, controls, piano: { getKey: () => null }, getPianist: () => pianist });
+  fpp.enter();
+  fpp.update(1 / 60);
+  const pos = camera.position.clone();
+  const q = camera.quaternion.clone();
+  assert.ok(pos.distanceTo(pianist.eyeWorld) < 1e-9);
+  // Qo'llar o'ngga ketdi, torso egilib bosh surildi
+  pianist.handsX = [0.3, 0.6];
+  pianist.eyeWorld.set(0.08, 1.2, 0.5);
+  for (let i = 0; i < 120; i++) fpp.update(1 / 60);
+  assert.ok(camera.position.distanceTo(pos) < 1e-9, 'kamera surildi');
+  assert.ok(camera.quaternion.angleTo(q) < 1e-6, 'kamera burildi'); // acos float xatosi ~1e-8
+  // Qayta kirish — yangi ko'z nuqtasidan
+  fpp.exit();
+  fpp.enter();
+  fpp.update(1 / 60);
+  assert.ok(camera.position.distanceTo(pianist.eyeWorld) < 1e-9);
+});

@@ -1,4 +1,6 @@
-// FPP (birinchi shaxs) ko'rinishi: kamera pianinochining ko'zlari o'rnida, klavishlarga (qo'llar tomonga) qaraydi.
+// FPP (birinchi shaxs) ko'rinishi: kamera pianinochining ko'zlari o'rnida, klavishlarga qaraydi.
+// Kamera FPP'ga kirgach QOTIRILADI (qo'llarga burilmaydi, boshga ergashmaydi): ekrandagi bir nuqta doim bitta
+// klavish bo'lib qolsin — sichqoncha bilan chalish va glissando (QA FP-14, FP-15; BUG-6).
 // V tugmasi yoki paneldagi "Ko'z bilan" tugmasi bilan yoqiladi/o'chiriladi. OrbitControls FPP'da o'chiq,
 // chiqishda kamera va boshqaruv avvalgi holatiga qaytadi. Pianinochi bo'lmasa (?pianist=0 yoki hali yuklanmagan) —
 // C4 ustidagi taxminiy ko'z nuqtasi.
@@ -8,14 +10,8 @@ import { orbitGate } from './orbitGate.js';
 export const FPP_KEY = 'KeyV';
 const FPP_FOV = 62; // ko'z yonidan klaviaturaning katta qismi ko'rinsin
 const FPP_NEAR = 0.01;
-const POS_TAU = 0.25; // s — nafas/bosh irg'ash/tebranish silliqlanadi (ko'ngil aynimasin), kamera boshga sekin ergashadi
-const LOOK_TAU = 0.25; // s — qarash nuqtasi qo'llar o'rtasiga sekin suriladi
-const HANDS_SHARE = 0.6; // qarash x: torso markazi ↔ qo'llar o'rtasi
 // Taxminiy ko'z (pianinochisiz): C4 tegish nuqtasidan yuqori-orqada (m)
 const FALLBACK_EYE = new THREE.Vector3(0, 0.45, 0.5);
-
-const _eye = new THREE.Vector3();
-const _look = new THREE.Vector3();
 
 export class FppView extends EventTarget {
   /**
@@ -34,7 +30,7 @@ export class FppView extends EventTarget {
     this.saved = null;
     this.pos = new THREE.Vector3();
     this.look = new THREE.Vector3();
-    this._snap = true;
+    this._locked = false; // pianinochi ko'zidan joy olindi — kamera endi qimirlamaydi
   }
 
   toggle() {
@@ -57,7 +53,7 @@ export class FppView extends EventTarget {
     camera.updateProjectionMatrix();
     this.getPianist()?.setFirstPerson(true);
     this.active = true;
-    this._snap = true; // birinchi kadrda silliqlashsiz joyiga
+    this._locked = false; // birinchi tayyor kadrda joy olinadi
     this.dispatchEvent(new Event('change'));
   }
 
@@ -79,30 +75,24 @@ export class FppView extends EventTarget {
     this.dispatchEvent(new Event('change'));
   }
 
-  /** Har kadr (pianist.update'dan keyin, controls.update o'rniga). dt — s */
+  /** Har kadr (pianist.update'dan keyin, controls.update o'rniga). dt — s (kamera qotirilgan, ishlatilmaydi) */
   update(dt) {
     if (!this.active) return;
     const pianist = this.getPianist();
     // Pianinochi keyin yuklangan bo'lsa — boshi ham yashirilsin
     if (pianist && !pianist.firstPerson) pianist.setFirstPerson(true);
-    if (pianist?.ready && pianist.lastUpdateT !== null) {
-      // Klavish tegish chizig'i (C4, dam holatida, world) va torso markazi — Pianist kalibrovkasidan
-      const L = pianist.layout;
-      const chest = pianist.live.chestX;
-      const hands = (pianist.handsX[0] + pianist.handsX[1]) / 2;
-      _eye.copy(pianist.eyeWorld);
-      _look.set(chest + (hands - chest) * HANDS_SHARE, L.y[60], L.z[60]);
-    } else {
-      const c4 = this._c4(_look);
-      _eye.copy(c4).add(FALLBACK_EYE);
-    }
-    if (this._snap) {
-      this.pos.copy(_eye);
-      this.look.copy(_look);
-      this._snap = false;
-    } else {
-      this.pos.lerp(_eye, 1 - Math.exp(-dt / POS_TAU));
-      this.look.lerp(_look, 1 - Math.exp(-dt / LOOK_TAU));
+    if (!this._locked) {
+      if (pianist?.ready && pianist.lastUpdateT !== null) {
+        // Ko'z — FPP'ga kirgan paytdagi ko'zlar o'rtasi; qarash — torso markazi ro'parasidagi C4 tegish chizig'i
+        const L = pianist.layout;
+        this.pos.copy(pianist.eyeWorld);
+        this.look.set(pianist.live.chestX, L.y[60], L.z[60]);
+        this._locked = true;
+      } else {
+        // Pianinochi hali yo'q: taxminiy ko'z (u yuklangach bir marta to'g'ri joyga o'tadi va qotadi)
+        this._c4(this.look);
+        this.pos.copy(this.look).add(FALLBACK_EYE);
+      }
     }
     this.camera.position.copy(this.pos);
     this.camera.lookAt(this.look);
