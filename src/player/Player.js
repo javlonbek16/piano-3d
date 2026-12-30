@@ -1,18 +1,30 @@
 // Yagona soat + Song'ni AudioEngine'ga oldindan rejalashtirish.
-// getTime() = (ctx.currentTime − outputLatency − startCtxTime) — vizual shu vaqtdan hisoblanadi.
+// Soat — qo'shiq vaqti ↔ AudioContext vaqti bo'lakli-chiziqli moslik (segs), har bo'lakning o'z tempi bor.
+// getTime() = songAt(ctx.currentTime − outputLatency) — vizual shu vaqtdan hisoblanadi.
+// Tempo o'zgarishi allaqachon rejalangan oyna (horizon) oxiridan kuchga kiradi: rejalangan notalar
+// qayta rejalanmaydi, ovoz kesilmaydi, vizual va audio bir xil moslikdan foydalanadi.
 import { SCHEDULE_AHEAD_S, SCHEDULER_INTERVAL_MS, VISUAL_OFFSET_MS } from '../config.js';
 import { pedalValueAt } from '../midi/loadSong.js';
 
 // Hodisalar tartibi bir vaqtda: pedal → note-off → note-on
 const ORDER = { pedal: 0, off: 1, on: 2 };
+export const RATE_MIN = 0.5;
+export const RATE_MAX = 2;
+const LATE_EPS_S = 0.005; // shundan ko'p kechikib rejalangan hodisa "kech" sanaladi (BUG-1 o'lchovi)
+const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 
 export class Player extends EventTarget {
   constructor(song) {
     super();
     this.engine = null;
     this.playing = false;
+    this.rate = 1; // tempo: 1 = 100 %
+    this.volume = 1; // 0..1
     this.offset = 0; // pauzadagi qo'shiq vaqti
-    this.fromTime = 0; // oxirgi play() boshlangan qo'shiq vaqti (undan oldingi notalar chalinmaydi)
+    this.fromTime = 0; // oxirgi play()/seek boshlangan qo'shiq vaqti (undan oldingi notalar chalinmaydi)
+    this.segs = [];
+    this.horizon = 0; // shu qo'shiq vaqtigacha hodisalar rejalangan
+    this.timing = null;
     this.setSong(song);
   }
 
@@ -43,35 +55,56 @@ export class Player extends EventTarget {
   getTime() {
     if (!this.playing) return this.offset;
     const ctx = this.engine.context;
-    return ctx.currentTime - this.engine.outputLatency - this.startCtxTime + VISUAL_OFFSET_MS / 1000;
+    return this._songAt(ctx.currentTime - this.engine.outputLatency + VISUAL_OFFSET_MS / 1000);
+  }
+
+  /** Audio soati bo'yicha (latency'siz) qo'shiq vaqti */
+  _audioTime() {
+    return this._songAt(this.engine.context.currentTime);
+  }
+
+  _songAt(ctxTime) {
+    let s = this.segs[0];
+    for (const g of this.segs) if (g.ctx <= ctxTime) s = g;
+    return s.song + (ctxTime - s.ctx) * s.rate;
+  }
+
+  _ctxAt(songTime) {
+    let s = this.segs[0];
+    for (const g of this.segs) if (g.song <= songTime) s = g;
+    return s.ctx + (songTime - s.song) / s.rate;
   }
 
   async play() {
     if (this.playing || this._starting) return;
     this._starting = true;
     try {
-      await this._start();
+      if (!this.engine) {
+        // Tone.js faqat foydalanuvchi bosgandan keyin import qilinadi (autoplay siyosati, konsol ogohlantirishsiz)
+        const { AudioEngine } = await import('../audio/AudioEngine.js');
+        this.engine = new AudioEngine();
+      }
+      await this.engine.load();
+      this.engine.setVolume(this.volume);
+      this._begin();
     } finally {
       this._starting = false;
     }
   }
 
-  async _start() {
-    if (!this.engine) {
-      // Tone.js faqat foydalanuvchi bosgandan keyin import qilinadi (autoplay siyosati, konsol ogohlantirishsiz)
-      const { AudioEngine } = await import('../audio/AudioEngine.js');
-      this.engine = new AudioEngine();
-    }
-    await this.engine.load();
+  /** Sinxron boshlash (engine yuklangan): this.offset dan, joriy tempda */
+  _begin() {
     this.engine.startSession();
     if (this.offset >= this.duration) this.offset = 0;
     const ctx = this.engine.context;
-    this.startCtxTime = ctx.currentTime + 0.12 - this.offset;
+    this.segs = [{ ctx: ctx.currentTime + 0.12, song: this.offset, rate: this.rate }];
+    this.horizon = this.offset;
     // Davom ettirishda pedal holatini tiklash
     this.engine.setPedal(64, pedalValueAt(this.song.pedals, this.offset), ctx.currentTime);
     this.fromTime = this.offset;
     this.cursor = this.events.findIndex((e) => e.time >= this.offset);
     if (this.cursor < 0) this.cursor = this.events.length;
+    this.timing = { events: 0, late: 0, lateMaxMs: 0, tickGapMaxMs: 0, lastTick: performance.now() };
     this.playing = true;
     this._tick();
     this.timer = setInterval(() => this._tick(), SCHEDULER_INTERVAL_MS);
@@ -81,14 +114,58 @@ export class Player extends EventTarget {
   pause() {
     if (!this.playing) return;
     // Audio soati bo'yicha (latency'siz): shu paytgacha eshitilgan notalar resume'da qayta chalinmaydi
-    const audioTime = this.engine.context.currentTime - this.startCtxTime;
-    this.offset = Math.max(0, Math.min(this.duration, audioTime));
+    this.offset = clamp(this._audioTime(), 0, this.duration);
     this._stopAudio();
     this._emit();
   }
 
   toggle() {
     return this.playing ? this.pause() : this.play();
+  }
+
+  /** Qo'shiq vaqtiga o'tish. Chalayotgan bo'lsa eski ovozlar o'chadi va shu joydan davom etadi */
+  seek(t) {
+    const to = clamp(Number(t) || 0, 0, this.duration);
+    if (this._starting) {
+      this.offset = to; // play() yuklanib bo'lgach shu joydan boshlaydi
+      return;
+    }
+    if (this.playing) {
+      this._stopAudio();
+      this.offset = to;
+      if (to < this.duration) this._begin();
+      else this._emit(); // oxiriga sudralsa — to'xtaydi
+      return;
+    }
+    this.offset = to;
+    this.fromTime = to;
+    this._emit();
+  }
+
+  /** Tempo 0.5…2 (nota balandligi o'zgarmaydi — faqat hodisalar vaqti) */
+  setRate(rate) {
+    const r = clamp(Number(rate) || 1, RATE_MIN, RATE_MAX);
+    if (r === this.rate) return;
+    this.rate = r;
+    if (this.playing) {
+      // Yangi bo'lak rejalangan oyna oxiridan: undan oldingi hodisalar eski tempda allaqachon rejalangan
+      const h = this.horizon;
+      const at = this._ctxAt(h);
+      while (this.segs.length > 1 && this.segs[this.segs.length - 1].song >= h) this.segs.pop();
+      this.segs.push({ ctx: at, song: h, rate: r });
+      // Eski bo'laklar (vizual latency'dan ham o'tib ketgan) tashlanadi
+      const old = this.engine.context.currentTime - 1;
+      while (this.segs.length > 1 && this.segs[1].ctx <= old) this.segs.shift();
+    }
+    this._emit();
+  }
+
+  /** Ovoz 0…1, chalish vaqtida darhol */
+  setVolume(v) {
+    this.volume = clamp(Number(v), 0, 1);
+    if (Number.isNaN(this.volume)) this.volume = 1;
+    this.engine?.setVolume(this.volume);
+    this._emit();
   }
 
   _stopAudio() {
@@ -99,16 +176,28 @@ export class Player extends EventTarget {
 
   _tick() {
     const ctx = this.engine.context;
-    const horizon = ctx.currentTime - this.startCtxTime + SCHEDULE_AHEAD_S; // qo'shiq vaqtida
+    const now = ctx.currentTime;
+    const tm = this.timing;
+    const wall = performance.now();
+    tm.tickGapMaxMs = Math.max(tm.tickGapMaxMs, wall - tm.lastTick);
+    tm.lastTick = wall;
+    this.horizon = Math.max(this.horizon, this._songAt(now + SCHEDULE_AHEAD_S)); // qo'shiq vaqtida
     const e = this.engine;
-    while (this.cursor < this.events.length && this.events[this.cursor].time < horizon) {
+    while (this.cursor < this.events.length && this.events[this.cursor].time < this.horizon) {
       const ev = this.events[this.cursor++];
-      const at = Math.max(ctx.currentTime, this.startCtxTime + ev.time);
+      const target = this._ctxAt(ev.time);
+      // BUG-1: scheduler kechiksa (sekin kadr, band main thread) hodisa o'z vaqtidan keyin chalinadi
+      tm.events++;
+      if (now - target > LATE_EPS_S) {
+        tm.late++;
+        tm.lateMaxMs = Math.max(tm.lateMaxMs, (now - target) * 1000);
+      }
+      const at = Math.max(now, target);
       if (ev.type === 'on') e.noteOn(ev.midi, ev.vel, at);
       else if (ev.type === 'off') e.noteOff(ev.midi, at);
       else e.setPedal(64, ev.value, at);
     }
-    if (ctx.currentTime - this.startCtxTime >= this.duration) {
+    if (this._songAt(now) >= this.duration) {
       this.offset = this.duration;
       this._stopAudio();
       this._emit();

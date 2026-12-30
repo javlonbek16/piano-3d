@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { Player } from '../src/player/Player.js';
 
@@ -13,6 +13,7 @@ function fakeEngine() {
     noteOn(midi, vel, time) { this.ons.push({ midi, time }); },
     noteOff() {},
     setPedal() {},
+    setVolume(v) { this.volume = v; },
     allOff() {},
   };
 }
@@ -70,4 +71,100 @@ test('setSong chalish vaqtida: eski kuy darhol to`xtaydi, vaqt 0:00, keyingi pla
   p._tick();
   p.pause();
   assert.deepEqual(e.ons.slice(before).map((o) => o.midi), [70]);
+});
+
+// Muvaffaqiyatsiz test ham setInterval'ni osiltirib qoldirmasin
+const made = [];
+const mk = (sng) => {
+  const p = new Player(sng);
+  made.push(p);
+  return p;
+};
+afterEach(() => made.splice(0).forEach((p) => p._stopAudio()));
+
+const long = {
+  title: 'l',
+  duration: 10,
+  notes: [0, 2, 4, 6, 8].map((t) => ({ midi: 60 + t, time: t, dur: 0.5, vel: 0.7 })),
+  pedals: [],
+};
+const ons = (e, m) => e.ons.filter((o) => o.midi === m).map((o) => o.time);
+const near = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-6, `${msg}: ${a} ≠ ${b}`);
+
+test('tempo 200 %: notalar 2 baravar tez, kuy yarim vaqtda tugaydi; 50 % — 2 baravar sekin', async () => {
+  for (const [rate, k] of [[2, 0.5], [0.5, 2]]) {
+    const p = mk(long);
+    const e = (p.engine = fakeEngine());
+    p.setRate(rate);
+    await p.play(); // song 0 = ctx 10.12
+    for (let c = 10; c < 10.12 + 10 * k + 0.5; c += 0.02) {
+      e.context.currentTime = c;
+      if (p.playing) p._tick();
+    }
+    near(ons(e, 64)[0], 10.12 + 4 * k, `rate ${rate}: 4 s dagi nota`);
+    assert.equal(p.playing, false, `rate ${rate}: kuy tugamadi`);
+    assert.ok(Math.abs(e.context.currentTime - (10.12 + 10 * k)) < 0.6);
+    p.engine.context.currentTime = 0; // keyingi aylanish uchun toza
+  }
+});
+
+test('chalish vaqtida tempo: rejalangan oyna saqlanadi, keyingi notalar yangi tempda, soat uzluksiz', async () => {
+  const p = mk(long);
+  const e = (p.engine = fakeEngine());
+  await p.play(); // song 0 = ctx 10.12
+  e.context.currentTime = 11.12; // song 1.0, horizon 1.25
+  p._tick();
+  const before = p._audioTime();
+  p.setRate(2);
+  near(p._audioTime(), before, 'tempo almashganda soat sakramasin');
+  // 1.25 gacha eski tempda (ctx 11.37), keyin 2×: 2 s dagi nota ctx 11.37 + 0.75/2
+  e.context.currentTime = 11.6;
+  p._tick();
+  near(ons(e, 62)[0], 11.37 + 0.375, '2 s dagi nota');
+  e.context.currentTime = 12.4; // song 1.25 + (12.4−11.37)·2 = 3.31
+  near(p._audioTime(), 3.31, 'yangi tempdagi soat');
+  p.setRate(1); // horizon = songAt(12.4+0.25) — keyingi tick'dan
+  p._tick();
+  p.pause();
+  assert.equal(p.rate, 1);
+});
+
+test('seek: chalayotganda eski sessiya o`chadi va yangi joydan; pauzada faqat offset', async () => {
+  const p = mk(long);
+  const e = (p.engine = fakeEngine());
+  let offs = 0;
+  e.allOff = () => offs++;
+  p.seek(3.5);
+  assert.equal(p.getTime(), 3.5);
+  assert.equal(p.fromTime, 3.5);
+  await p.play(); // song 3.5 = ctx 10.12
+  e.context.currentTime = 10.5;
+  p._tick();
+  near(ons(e, 64)[0], 10.62, '4 s dagi nota seek joyidan');
+  assert.equal(ons(e, 62).length, 0, 'seek oldidagi nota chalinmasin');
+  e.context.currentTime = 10.7;
+  p.seek(7.9); // song 7.9 = ctx 10.82
+  assert.equal(offs, 1);
+  assert.equal(p.playing, true);
+  assert.equal(p.fromTime, 7.9);
+  p._tick();
+  near(ons(e, 68)[0], 10.92, '8 s dagi nota');
+  p.seek(99);
+  assert.equal(p.offset, 10, 'davomiylikdan oshmasin');
+  assert.equal(p.playing, false, 'oxiriga seek — to`xtaydi');
+});
+
+test('BUG-1 o`lchovi: scheduler kechiksa kech hodisalar sanaladi', async () => {
+  const p = mk(long);
+  const e = (p.engine = fakeEngine());
+  await p.play();
+  e.context.currentTime = 10.5;
+  p._tick();
+  e.context.currentTime = 12.42; // 2 s dagi nota (ctx 12.12) dan 300 ms o'tib birinchi tick
+  p._tick();
+  assert.equal(p.timing.late, 1);
+  assert.ok(Math.abs(p.timing.lateMaxMs - 300) < 1e-6, `lateMaxMs=${p.timing.lateMaxMs}`);
+  p.setVolume(0.3);
+  assert.equal(e.volume, 0.3);
+  p.pause();
 });

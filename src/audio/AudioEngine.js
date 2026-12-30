@@ -10,6 +10,9 @@ import { USE_SAMPLES, SAMPLE_BASE_URL, SAMPLE_URLS, SCHEDULE_AHEAD_S } from '../
 
 const noteName = (midi) => Tone.Frequency(midi, 'midi').toNote();
 const FADE_S = 0.015;
+const VOLUME_RAMP_S = 0.03;
+/** Ovoz 0..1 → gain: kvadrat egri (quloqqa tekisroq), 0 — to'liq jim, 1 — oldingi maksimal daraja */
+export const volumeGain = (v) => v * v;
 
 export class AudioEngine {
   constructor({ mode = USE_SAMPLES ? 'sampler' : 'synth' } = {}) {
@@ -21,6 +24,18 @@ export class AudioEngine {
     this.sounding = new Set(); // ovozi chiqib turgan notalar
     this.held = new Set(); // barmoq bosib turgan notalar
     this.pedalDown = false;
+    this.volume = 1;
+  }
+
+  /** Ovoz 0..1 — chalish vaqtida darhol (30 ms silliq o'tish, chirsillamasin) */
+  setVolume(v) {
+    this.volume = v;
+    if (!this.master) return;
+    const now = this.context.currentTime;
+    const g = this.master.gain;
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(g.getValueAtTime(now), now);
+    g.linearRampToValueAtTime(volumeGain(v), now + VOLUME_RAMP_S);
   }
 
   /** Foydalanuvchi bosishidan (gesture) keyin chaqiriladi */
@@ -29,10 +44,12 @@ export class AudioEngine {
     if (this.output) return;
     const reverb = new Tone.Reverb({ decay: 2.4, wet: 0.18 });
     await reverb.ready;
+    // output → reverb → master (foydalanuvchi ovozi, reverb dumi ham) → destination; meter master'dan keyin
     this.output = new Tone.Volume(-6).connect(reverb);
-    reverb.toDestination();
+    this.master = new Tone.Gain(volumeGain(this.volume)).toDestination();
+    reverb.connect(this.master);
     this.meter = new Tone.Meter({ normalRange: true, smoothing: 0 });
-    this.output.connect(this.meter);
+    this.master.connect(this.meter);
     if (this.mode === 'sampler' && !(await this._loadSamples())) this.mode = 'synth';
   }
 

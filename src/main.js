@@ -144,6 +144,10 @@ async function main() {
       get level() {
         return player.engine?.level ?? 0;
       },
+      /** BUG-1 o'lchovi: { events, late, lateMaxMs, tickGapMaxMs } — oxirgi play/seek'dan beri */
+      get timing() {
+        return player.timing;
+      },
       get activeVoices() {
         return player.engine?.activeVoices ?? 0;
       },

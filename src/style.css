@@ -1,6 +1,7 @@
 html, body { margin: 0; height: 100%; background: #1b1c20; color: #eee; font: 14px/1.4 system-ui, sans-serif; overflow: hidden; }
 #app { position: fixed; inset: 0; }
 #controls { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; gap: 14px; align-items: center;
+  flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 40px); box-sizing: border-box;
   padding: 10px 16px; background: rgba(20, 20, 24, 0.78); border-radius: 12px; backdrop-filter: blur(6px); user-select: none; }
 #controls .title { opacity: 0.8; }
 #controls .play { min-width: 96px; padding: 7px 14px; font: inherit; color: #111; background: #f2d27a; border: 0; border-radius: 8px; cursor: pointer; }
@@ -11,3 +12,8 @@ html, body { margin: 0; height: 100%; background: #1b1c20; color: #eee; font: 14
 .drop-overlay { position: fixed; inset: 12px; z-index: 10; display: flex; align-items: center; justify-content: center; pointer-events: none;
   font-size: 20px; color: #f2d27a; background: rgba(20, 20, 24, 0.55); border: 2px dashed #f2d27a; border-radius: 16px; }
 .drop-overlay[hidden] { display: none; }
+#controls .seek { width: 220px; accent-color: #f2d27a; }
+#controls label { display: flex; gap: 6px; align-items: center; opacity: 0.9; }
+#controls label input { width: 90px; accent-color: #f2d27a; }
+#controls output { min-width: 42px; font-variant-numeric: tabular-nums; opacity: 0.85; }
+@media (max-width: 1100px) { #controls .title { display: none; } }
