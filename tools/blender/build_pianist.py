@@ -84,8 +84,8 @@ MATS = {
     'satin': make_mat('pianist_satin', (0.010, 0.010, 0.012), 0.30, spec=0.55, sheen=1.0, sheen_tint=(0.22, 0.22, 0.24), sheen_rough=0.30),
     'black_gloss': make_mat('pianist_black_gloss', (0.010, 0.010, 0.011), 0.22, coat=0.5),
     'shirt': make_mat('pianist_shirt', (0.80, 0.80, 0.78), 0.70, spec=0.35, sheen=0.6, sheen_tint=(0.5, 0.5, 0.5), sheen_rough=0.4),
-    'hair': make_mat('pianist_hair', (0.035, 0.022, 0.014), 0.66, cull=False, spec=0.4),
-    'hair_card': make_mat('pianist_hair_card', (0.035, 0.022, 0.014), 0.60, cull=False, spec=0.4),
+    'hair': make_mat('pianist_hair', (0.035, 0.022, 0.014), 0.76, cull=False, spec=0.35),
+    'hair_card': make_mat('pianist_hair_card', (0.035, 0.022, 0.014), 0.72, cull=False, spec=0.35),
     'eye_white': make_mat('pianist_eye_white', (0.78, 0.76, 0.72), 0.12),
     'iris': make_mat('pianist_iris', (0.040, 0.022, 0.012), 0.10),
     'leather': make_mat('bench_leather', (0.018, 0.016, 0.015), 0.42),
@@ -126,8 +126,8 @@ def hair_texture(mat, W=1024, H=256, seed=7):
     for _ in range(40):
         fine = fine + np.sin(2 * pi * rng.integers(180, 420) * u + rng.random() * 2 * pi)
     fine = (fine - fine.min()) / (fine.max() - fine.min())
-    edge = np.clip(vu / 0.05, 0, 1) * (0.35 + 1.1 * fine)
-    alpha = np.where(vu > 0.05, 1.0, np.clip(edge, 0, 1))
+    edge = np.clip(vu / 0.035, 0, 1) * (0.45 + 1.1 * fine)
+    alpha = np.where(vu > 0.035, 1.0, np.clip(edge, 0, 1))
     rgba = np.concatenate([np.clip(col, 0, 1), alpha[..., None] * np.ones((H, W, 1))], 2)
     img = bpy.data.images.new('pianist_hair_color', W, H, alpha=True)
     img.pixels.foreach_set(rgba[::-1].astype(np.float32).ravel())
@@ -152,9 +152,8 @@ def hair_texture(mat, W=1024, H=256, seed=7):
     nt.links.new(t1.outputs['Color'], b.inputs['Base Color'])
     t2 = nt.nodes.new('ShaderNodeTexImage')
     t2.image = img2
-    nmn = nt.nodes.new('ShaderNodeNormalMap')
-    nt.links.new(t2.outputs['Color'], nmn.inputs['Color'])
-    nt.links.new(nmn.outputs['Normal'], b.inputs['Normal'])
+    nt.nodes.remove(t2)                            # realizm 4: qobiq ustida kartalar — normal xarita kerak emas (GLB hajmi)
+    bpy.data.images.remove(img2)
     lt = nt.nodes.new('ShaderNodeMath')            # glTF MASK
     lt.operation = 'LESS_THAN'
     lt.inputs[1].default_value = 0.5
@@ -242,6 +241,7 @@ def hair_atlas(mat, seed=5):
     lum[:Hb] = acc[:Hb] * 1.5
     alpha = np.clip(acc * 1.6, 0, 1)
     br = np.where(acc > 1e-4, lum / np.maximum(acc, 1e-4), 1.0)
+    br = np.round(br * 8) / 8                                   # 8 pog'ona — PNG siqilishi uchun
     base = np.array([0.090, 0.062, 0.044])                     # sRGB, to'q jigarrang-qora
     col = base * np.clip(br, 0.5, 1.6)[..., None]
     rgba = np.concatenate([np.clip(col, 0, 1), alpha[..., None]], 2)
@@ -659,11 +659,11 @@ def hand(sd, sg):
 
     # kaft
     ctrl = [(*H(-0.020, 0.002, 0.0), 0.024, 0.011, 0.012),
-            (*H(0.010, 0.002, 0.0), 0.031, 0.013, 0.014),
-            (*H(0.050, 0.000, 0.003), 0.041, 0.013, 0.015),
-            (*H(0.082, -0.002, 0.004), 0.043, 0.011, 0.013),
-            (*H(0.096, -0.002, 0.002), 0.040, 0.008, 0.009)]
-    C, idx = catmull(np.array(ctrl), [2, 3, 3, 1])
+            (*H(0.010, 0.001, 0.0), 0.031, 0.013, 0.014),
+            (*H(0.050, -0.001, 0.003), 0.042, 0.013, 0.015),
+            (*H(0.082, -0.003, 0.004), 0.045, 0.011, 0.013),
+            (*H(0.096, -0.003, 0.002), 0.042, 0.008, 0.009)]
+    C, idx = catmull(np.array(ctrl), [3, 5, 5, 2])
     P = C[:, :3]
     Tt = np.tile(f, (len(P), 1))
     Uu = np.tile(u, (len(P), 1))
@@ -673,19 +673,39 @@ def hand(sd, sg):
     for j, c in enumerate(C):
         th = c[3] + 0.010 * float(smooth(0.0, 0.3, j / (len(C) - 1))) * float(smooth(0.85, 0.45, j / (len(C) - 1)))
         a_p, a_n = (th, c[3]) if pos_is_thumb else (c[3], th)
-        secs.append(sect(16, a_p, c[4], c[5] + 0.003 * (th - c[3]) / 0.01, a_neg=a_n, n=2.6))
+        secs.append(sect(32, a_p, c[4], c[5] + 0.003 * (th - c[3]) / 0.01, a_neg=a_n, n=2.6))
     verts, faces, st = loft(P, Uu, Ss, secs)
     s = arclen(P)
+    # kaft orqasi: MCP bo'g'imlari (do'mbog'lar) va pay (tendon) qirralari
+    bases = {'index': (0.090, 0.028), 'middle': (0.094, 0.006), 'ring': (0.090, -0.016), 'pinky': (0.081, -0.036)}
+
+    def dorsal(i, rn):
+        p = verts[i] - Wr
+        a_, b_ = float(p @ f), float(p @ s_thumb)
+        wd = float(smooth(0.15, 0.65, float(rn @ u)))
+        if wd <= 0:
+            return 0.0
+        d = 0.0
+        for fn_, (fw, lt) in bases.items():
+            ka, kb = fw - 0.006, lt
+            d += 0.0024 * np.exp(-((a_ - ka) ** 2 + (b_ - kb) ** 2) / 0.0070 ** 2)
+            wa, wb = 0.000, lt * 0.30                       # bilakdagi boshlanish
+            t = np.clip(((a_ - wa) * (ka - wa) + (b_ - wb) * (kb - wb)) / ((ka - wa) ** 2 + (kb - wb) ** 2), 0, 1)
+            dd = np.hypot(a_ - (wa + t * (ka - wa)), b_ - (wb + t * (kb - wb)))
+            d += 0.0007 * np.exp(-(dd / 0.0032) ** 2) * float(smooth(0.05, 0.35, t)) * float(smooth(1.0, 0.80, t))
+        return d * wd
+    verts = radial_disp(verts, P, st, dorsal)
     W = [chain_w(s[i], ['forearm_' + sd, 'hand_' + sd], [(s[idx[1]], 0.014)]) for i in st]
     BODY.add(verts, faces, 'skin', W)
     J['hand_end_' + sd] = H(0.095, -0.006, 0.004)
 
     # barmoqlar: (yon siljish, oldinga, uzunliklar, bukilish burchaklari MCP/PIP/DIP, radius, yoyilish)
     spec = {
-        'index': (0.026, 0.090, (0.041, 0.025, 0.020), (12, 50, 28), 0.0088, 4),
-        'middle': (0.005, 0.094, (0.045, 0.028, 0.021), (12, 52, 28), 0.0091, 0),
-        'ring': (-0.015, 0.090, (0.043, 0.026, 0.021), (12, 52, 28), 0.0087, -4),
-        'pinky': (-0.033, 0.082, (0.034, 0.020, 0.018), (14, 48, 26), 0.0076, -9),
+        # realizm 4b: kaft kengroq, jimjiloq +9 % va ko'proq yoyilgan (bir qo'lda nona ~190 mm — frontend so'rovi)
+        'index': (0.028, 0.090, (0.042, 0.025, 0.020), (12, 50, 28), 0.0088, 5),
+        'middle': (0.006, 0.094, (0.046, 0.028, 0.021), (12, 52, 28), 0.0091, 0),
+        'ring': (-0.016, 0.090, (0.044, 0.027, 0.021), (12, 52, 28), 0.0087, -5),
+        'pinky': (-0.036, 0.081, (0.037, 0.022, 0.0195), (14, 48, 26), 0.0078, -12),
     }
     for fn, (lat, fwd, L, ang, rad, spread) in spec.items():
         base = H(fwd, lat, 0.006)
@@ -715,13 +735,14 @@ def hand(sd, sg):
 
     # bosh barmoq: CMC -> MCP -> IP -> uch
     # IK (oktavaga yetish) uchun: CMC oldinroq va kaft tomonda, falangalar uzunroq (30.12, frontend so'rovi)
-    cmc = H(0.022, 0.016, -0.012)
-    d0 = nrm(f * 0.80 + s_thumb * 0.50 - u * 0.30)
-    mcp = cmc + d0 * 0.044
-    d1 = nrm(f * 0.90 + s_thumb * 0.22 - u * 0.36)
-    ip = mcp + d1 * 0.033
-    d2 = nrm(f * 0.80 + s_thumb * 0.08 - u * 0.60)
-    tip = ip + d2 * 0.027
+    # realizm 4b: bosh barmoq +8 %, abduksiya kengroq (oraliq uchun)
+    cmc = H(0.022, 0.018, -0.012)
+    d0 = nrm(f * 0.70 + s_thumb * 0.62 - u * 0.30)
+    mcp = cmc + d0 * 0.047
+    d1 = nrm(f * 0.86 + s_thumb * 0.30 - u * 0.36)
+    ip = mcp + d1 * 0.036
+    d2 = nrm(f * 0.80 + s_thumb * 0.12 - u * 0.60)
+    tip = ip + d2 * 0.029
     J['thumb_01_' + sd], J['thumb_02_' + sd], J['thumb_03_' + sd] = cmc, mcp, ip
     J['_tipc_thumb_' + sd] = tip
     up_t = nrm(np.cross(d1, s_thumb)) if sg > 0 else nrm(np.cross(s_thumb, d1))
@@ -750,7 +771,14 @@ def finger_tube(sd, fn, pts, rads, up0, bones, blend=(0.008, 0.0055, 0.0045)):
     # uch yostiqchasi: kaft tomoni (dn) distal falangada to'laroq, dorsal (tirnoq) tekisroq
     pad = 1 + 0.10 * smooth(s_dip, s_dip + 0.6 * (s_tc - s_dip), s)
     UPF = 0.84
-    secs = [sect(12, ri, ri * UPF, ri * 0.98 * pk, n=2.15) for ri, pk in zip(r, pad)]
+    # bo'g'im do'mbog'lari (dorsal) va falanga belidagi ingichkalik
+    s_mcp, s_pip_ = s[idx[1]], s[idx[2]]
+    knuck = 1 + 0.07 * np.exp(-((s - s_mcp) / 0.006) ** 2) + 0.10 * np.exp(-((s - s_pip_) / 0.005) ** 2) \
+        + 0.06 * np.exp(-((s - s_dip) / 0.004) ** 2)
+    side = 1 + 0.035 * np.exp(-((s - s_pip_) / 0.005) ** 2) + 0.025 * np.exp(-((s - s_dip) / 0.004) ** 2)
+    waist = 1 - 0.035 * np.exp(-((s - 0.5 * (s_mcp + s_pip_)) / 0.008) ** 2) - 0.03 * np.exp(-((s - 0.5 * (s_pip_ + s_dip)) / 0.005) ** 2)
+    secs = [sect(14, ri * sd_ * wa_, ri * UPF * kn * wa_, ri * 0.98 * pk * wa_, n=2.15)
+            for ri, pk, kn, sd_, wa_ in zip(r, pad, knuck, side, waist)]
     verts, faces, st = loft(P, U, S, secs, cap0=True, cap1=True)
     verts[-1] = pts[-1] - tipdir * rt * 0.05
     cuts = [(s[idx[1]], blend[0]), (s[idx[2]], blend[1]), (s[idx[3]], blend[2])]
@@ -800,7 +828,8 @@ def finger_tube(sd, fn, pts, rads, up0, bones, blend=(0.008, 0.0055, 0.0045)):
         for k in range(nc - 1):
             f = (i * nc + k, i * nc + k + 1, (i + 1) * nc + k + 1, (i + 1) * nc + k)
             nf.append(f)
-            ncol.append(np.array([0.80, 0.69, 0.61]) if i == len(rows) - 2 else np.array([0.72, 0.49, 0.44]))
+            ncol.append(np.array([0.80, 0.69, 0.61]) if i == len(rows) - 2 else np.array([0.80, 0.62, 0.57]) if i == 0 and big
+                        else np.array([0.72, 0.49, 0.44]))
     nv = np.array(nv)
     a_, b_, c_ = nv[nf[nc][0]], nv[nf[nc][1]], nv[nf[nc][2]]
     mid = nv[nc + nc // 2]
@@ -907,6 +936,15 @@ def neck():
     secs2 = [sect(34, a, b, c) for a, b, c in ((0.066, 0.063, 0.068), (0.064, 0.062, 0.066), (0.0625, 0.0605, 0.0645),
                                                (0.0615, 0.0595, 0.0635), (0.0598, 0.0578, 0.0618))]
     v2, f2, st2 = loft(C2, U2, S2, secs2, cap0=True, cap1=False)
+    # old tomonda yoqa pastroq (babochka ostida) — pastga qaragan iyak yoqani kesib o'tmasin
+    frc = nrm(np.array([0, 1.0, 0]) - np.dot([0, 1.0, 0], NECK_D) * NECK_D)
+    drop = {2: 0.008, 3: 0.014, 4: 0.017}
+    for i in range(len(v2)):
+        if st2[i] in drop:
+            rel = v2[i] - C2[st2[i]]
+            cf_ = float(rel @ frc) / max(np.linalg.norm(rel), 1e-9)
+            w = float(smooth(0.25, 0.85, cf_)) + 0.55 * float(smooth(-0.55, 0.0, cf_)) * float(smooth(0.85, 0.25, cf_))   # yonlari ham (jag' burchagi)
+            v2[i] = v2[i] - NECK_D * drop[st2[i]] * min(w, 1.0)
     W2 = [chain_w(i, ['chest', 'neck'], [(1.0, 1.0)]) for i in st2]
     BODY.add(v2, f2, 'shirt', W2)
     # pidjak yoqasi (orqa va yonlar): ko'ylak yoqasining pastki qirrasini yopadi, ustidan ~1.5 sm oq ko'rinadi
@@ -1358,7 +1396,7 @@ def head_normal(th, z):
 
 
 HAIRLINE = ([0, 20, 35, 48, 58, 66, 72, 80, 86, 93, 100, 106, 112, 120, 135, 150, 180],
-            [0.103, 0.100, 0.093, 0.090, 0.074, 0.046, 0.017, 0.013, 0.026, 0.038, 0.040, 0.030, 0.012, -0.004, -0.026, -0.038, -0.045])
+            [0.100, 0.097, 0.091, 0.087, 0.071, 0.044, 0.016, 0.012, 0.024, 0.034, 0.036, 0.028, 0.011, -0.004, -0.026, -0.038, -0.045])
 
 
 def hairline_z(deg):
@@ -1412,7 +1450,7 @@ def build_hair():
     return verts, faces, uvs
 
 
-def build_hair_cards(n_cards=430, seed=17):
+def build_hair_cards(n_cards=560, seed=17):
     """soch kartalari: qobiq ustida, taralgan (orqaga, yonlarda orqa-pastga) oqim bo'ylab yotgan tutamlar.
     Har karta 3 ustun x (NS+1) qator, o'rtasi sal bo'rtgan; UV atlas ustunlaridan biri (ildiz v=CARD_V0, uch v=1)."""
     from mathutils.kdtree import KDTree
@@ -1455,7 +1493,7 @@ def build_hair_cards(n_cards=430, seed=17):
         if len(roots) >= n_cards:
             break
         q = S[i]
-        if all(np.linalg.norm(q - S[j]) > 0.0060 for j in roots[-500:]):
+        if all(np.linalg.norm(q - S[j]) > 0.0052 for j in roots[-600:]):
             roots.append(i)
     verts, faces, uvs, cnorm = [], [], [], []
     NS = 6
@@ -2074,8 +2112,8 @@ def bake_look(body, head):
         return q[2] < float(hairline_z(np.array(deg))) + 0.032
     skin_h = _sel_faces(head, lambda c, m: m == MI['skin'])
     skin_b = _sel_faces(body, lambda c, m: m == MI['skin'])
-    sel_h = _sel_faces(head, head_skin) & (face_ao[head.name] > 0.03)
-    sel_b = skin_b & (face_ao[body.name] > 0.03)
+    sel_h = _sel_faces(head, head_skin)
+    sel_b = skin_b & (face_ao[body.name] > 0.015)
     keep_head_uv = loops_uv(head)
     keep_body_uv = loops_uv(body) if body.data.uv_layers else None
     uv_project([body, head], [sel_b, sel_h], angle=55.0, margin=0.0025)
@@ -2096,7 +2134,7 @@ def bake_look(body, head):
         lm_sel = face_loop_mask(ob, sel)
         lm_hid = face_loop_mask(ob, skin & ~sel)
         uv_[lm_sel] *= RES_UV - 0.004
-        uv_[lm_hid] = (RES_UV + 0.004, RES_UV + 0.004)
+        uv_[lm_hid] = (RES_UV + 0.002, RES_UV + 0.004) if ob is head else (RES_UV + 0.006, RES_UV + 0.004)
         set_loops_uv(ob, uv_)
     m_per_uv = uv_scale_m(body, sel_b)
     # ---- bake materiali ----
@@ -2196,6 +2234,7 @@ def bake_look(body, head):
     redn = np.clip(fbm3(Pv, 90.0, 3, 3) - 0.45, 0, 1)
     spots_mask = smooth(0.72, 0.78, fbm3(Pv, 140.0, 2, 4)) * smooth(0.70, 0.76, vnoise3(Pv, 700.0, 5))
     c = vc * np.array([0.93, 0.90, 0.86])               # sal qoraroq va iliqroq
+    c = c * np.where(near_head, 1.0, 0.94)[:, None] * np.where(near_head[:, None], 1.0, np.array([1.0, 0.97, 0.94]))   # qo'l — sal qoraygan
     c = c * (1 + 0.10 * mott[:, None]) * (1 + 0.07 * fine[:, None])
     c = c + np.array([0.045, -0.012, -0.010]) * redn[:, None] * (1 - nail)[:, None]
     c = c * (1 - 0.12 * spots_mask[:, None] * (1 - nail - lip).clip(0, 1)[:, None])
@@ -2209,9 +2248,9 @@ def bake_look(body, head):
     c = c * (1 - 0.85 * brow[:, None]) + np.array([0.028, 0.019, 0.013]) * 0.85 * brow[:, None]
     degv = np.abs(np.degrees(np.arctan2(Lh[:, 0], Lh[:, 1])))
     zh = hairline_z(degv)
-    roots = smooth(zh - 0.007, zh + 0.0005, zz) * near_head * (zz > -0.02) * (1 - smooth(0.10, 0.13, np.abs(Lh[:, 0]) * 0 + np.linalg.norm(Lh[:, :2], axis=1)))
-    roots = roots * (0.6 + 0.4 * vnoise3(Pv, 2500.0, 9))
-    c = c * (1 - 0.55 * roots[:, None]) + np.array([0.040, 0.028, 0.020]) * 0.55 * roots[:, None]
+    roots = smooth(zh - 0.006, zh + 0.003, zz) * near_head * (zz > -0.06) * (yy < 0.09)
+    roots = np.clip(roots * (0.75 + 0.5 * vnoise3(Pv, 2500.0, 9)), 0, 1)
+    c = c * (1 - 0.88 * roots[:, None]) + np.array([0.040, 0.028, 0.021]) * 0.88 * roots[:, None]
     print('BAKE dbg brow>0.3: %d roots>0.3: %d lip>0.5: %d tz>0.5: %d nail>0.5: %d head: %d' % ((brow > 0.3).sum(), (roots > 0.3).sum(), (lip > 0.5).sum(), (tz > 0.5).sum(), (nail > 0.5).sum(), near_head.sum()))
     print('BAKE dbg zz range head', np.percentile(zz[near_head], [1, 50, 99]), 'yy', np.percentile(yy[near_head], [1, 50, 99]))
     ear = smooth(0.065, 0.072, ax) * near_head * smooth(-0.03, -0.02, zz) * smooth(0.055, 0.045, zz)
@@ -2265,7 +2304,9 @@ def bake_look(body, head):
     fill = np.array(SKIN_RGB) * 0.9
     COL[~valid] = fill
     rr_ = int(RES_UV * N)
-    COL[rr_:, rr_:] = np.array([0.075, 0.052, 0.040])      # yashirin yuzlar (soch ostida — soch ildizi rangi)
+    mid_ = (N + rr_) // 2
+    COL[rr_:, rr_:mid_] = np.array([0.040, 0.028, 0.021])      # soch ostidagi teri — soch rangi
+    COL[rr_:, mid_:] = np.array(SKIN_RGB) * np.array([0.50, 0.40, 0.38])   # yoqa/manjet ichi
     print('BAKE skin texel_mm=%.3f covered=%.2f' % (m_px * 1000, valid.mean()))
     col_img = save_jpeg(COL ** (1 / 2.2), 'pianist_skin_color', quality=88)
     nrm_img = save_jpeg(NRM * 0.5 + 0.5, 'pianist_skin_normal', data=True, quality=90)
