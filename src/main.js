@@ -11,6 +11,7 @@ import { attachDropZone } from './ui/dropZone.js';
 import { DEFAULT_SONG_ID, findSong, visibleSongs, loadEntry } from './songs/library.js';
 import { Pianist } from './pianist/Pianist.js';
 import { hashString } from './pianist/reactions.js';
+import { attachUserPlay } from './input/attachUserPlay.js';
 
 /** Kutilgan xato (SongError) — warning, boshqasi — error; UI uchun matn qaytaradi */
 /** ?model=procedural — protsedurali royal; aks holda GLB, yuklanmasa protsedurali fallback */
@@ -55,6 +56,9 @@ async function main() {
   const animator = new KeyAnimator(piano);
   animator.setSong(song);
   const player = new Player(song);
+  // F5: foydalanuvchi chalishi (sichqoncha + klaviatura), avtomatik chalish bilan bir vaqtda.
+  // userPlay — EventTarget: 'noteon' {midi, velocity, source, time}, 'noteoff' {midi, source, time}, 'sustain' {down, time}
+  const userPlay = attachUserPlay({ piano, getCamera: () => camera, renderer, controls, player });
 
   // Pianinochi: ?pianist=0 — pianist.glb umuman so'ralmaydi (rollback). Yuklanmasa — warn, piano avvalgidek ishlaydi.
   // Yuklash kutilmaydi: piano/ovoz darhol tayyor, pianinochi kelgach sahnaga qo'shiladi.
@@ -150,6 +154,7 @@ async function main() {
     // Yagona soat: klavish va pianinochi bitta t dan (pauzada klavish dam holatida, pianinochi t da qotadi)
     const t = player.getTime();
     animator.update(player.playing ? t : null, player.fromTime);
+    userPlay.update(); // foydalanuvchi bosgan klavishlar kuy burchagi ustidan (max)
     pianist?.update(t, player.playing, player.fromTime, player.rate);
     controls.update();
     ui.update();
@@ -183,6 +188,9 @@ async function main() {
         return player.engine?.activeVoices ?? 0;
       },
     };
+    // Foydalanuvchi chalishi (F5, AC-15/16): o'sha userPlay obyekti — press(midi)/release(midi) (manba 'dev'),
+    // held (midi[]), octave (C4 → 4), sustain, addEventListener('noteon' | 'noteoff' | 'sustain'), keyAngle(midi)
+    window.__userPlay = Object.assign(userPlay, { keyAngle: window.__piano.keyAngle });
     // Pianinochi (QA docs/qa/pianist-checklist.md): hand 'L' | 'R', finger 1..5
     window.__pianist = {
       get ready() {
