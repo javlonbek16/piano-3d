@@ -187,7 +187,7 @@ def brow_texture(mat, W=512, H=128, seed=5):
     t1.image = img
     nt.links.new(t1.outputs['Color'], b.inputs['Base Color'])
     nt.links.new(t1.outputs['Alpha'], b.inputs['Alpha'])
-    for attr, val in (('surface_render_method', 'BLENDED'), ('blend_method', 'BLEND')):
+    for attr, val in (('surface_render_method', 'BLENDED'), ('blend_method', 'BLEND'), ('use_transparent_shadow', True), ('shadow_method', 'HASHED')):
         try:
             setattr(mat, attr, val)
         except Exception:
@@ -388,7 +388,7 @@ TORSO_ROWS = np.array([  # t, yarim_en, old, orqa, n
     (0.572, 0.098, 0.060, 0.062, 2.2),
     (0.582, 0.070, 0.050, 0.052, 2.0),
 ])
-TORSO_SAMP, _ = catmull(TORSO_ROWS, [2, 4, 6, 6, 5, 4, 4, 3, 2, 2, 2, 1, 1])
+TORSO_SAMP, _ = catmull(TORSO_ROWS, [2, 4, 6, 6, 5, 4, 4, 3, 2, 2, 2, 2, 2])
 
 
 def torso_w(p):
@@ -767,7 +767,7 @@ def leg(sd, sg):
     C, idx = catmull(np.array(ctrl), [3, 8, 4, 3, 3, 4, 4, 4])
     P = C[:, :3]
     T, U, S = frames(P, [0, 0, 1])
-    secs = [sect(18, c[3], c[4], c[5], n=2.2) for c in C]
+    secs = [sect(17, c[3], c[4], c[5], n=2.2) for c in C]
     verts, faces, st = loft(P, U, S, secs)
     s = arclen(P)
     # burmalar: son ustida chov tomondan diagonal, tizza ortida yig'ilish, pocha oyoq kiyimga tushganda
@@ -803,7 +803,7 @@ def leg(sd, sg):
     Tt = np.tile(Fd, (len(P), 1))
     Uu = np.tile(Fu, (len(P), 1))
     Ss = np.cross(Uu, Tt)
-    secs = [sect(16, w, h / 2, h / 2, n=2.8, ny=3.2) for a, w, h in samp]
+    secs = [sect(14, w, h / 2, h / 2, n=2.8, ny=3.2) for a, w, h in samp]
     verts, faces, st = loft(P, Uu, Ss, secs)
     W = [chain_w(samp[i][0], ['foot_' + sd, 'toe_' + sd], [(0.205, 0.02)]) for i in st]
     BODY.add(verts, faces, 'black_gloss', W)
@@ -828,12 +828,36 @@ def neck():
     W = [chain_w(s[i], ['chest', 'neck', 'head'], [(0.03, 0.02), (sA, 0.025)]) for i in st]
     BODY.add(verts, faces, 'skin', W)
     # stoyka yoqa
-    C2 = np.array([N0 - NECK_D * 0.02, N0 + NECK_D * 0.010, N0 + NECK_D * 0.034, N0 + NECK_D * 0.040])
+    C2 = np.array([N0 - NECK_D * 0.02, N0 + NECK_D * 0.010, N0 + NECK_D * 0.032, N0 + NECK_D * 0.039, N0 + NECK_D * 0.042])
     T2, U2, S2 = frames(C2, [0, 1, 0])
-    secs2 = [sect(18, a, b, c) for a, b, c in ((0.066, 0.063, 0.068), (0.064, 0.062, 0.066), (0.062, 0.060, 0.064), (0.060, 0.058, 0.062))]
+    secs2 = [sect(34, a, b, c) for a, b, c in ((0.066, 0.063, 0.068), (0.064, 0.062, 0.066), (0.0625, 0.0605, 0.0645),
+                                               (0.0615, 0.0595, 0.0635), (0.0598, 0.0578, 0.0618))]
     v2, f2, st2 = loft(C2, U2, S2, secs2, cap0=True, cap1=False)
     W2 = [chain_w(i, ['chest', 'neck'], [(1.0, 1.0)]) for i in st2]
     BODY.add(v2, f2, 'shirt', W2)
+    # pidjak yoqasi (orqa va yonlar): ko'ylak yoqasining pastki qirrasini yopadi, ustidan ~1.5 sm oq ko'rinadi
+    fr_ = nrm(np.array([0, 1.0, 0]) - np.dot([0, 1.0, 0], NECK_D) * NECK_D)
+    sd_ = nrm(np.cross(NECK_D, fr_))
+    rows = [(-0.030, 0.068, 0.064, 0.064), (-0.006, 0.0720, 0.068, 0.0735), (0.016, 0.0708, 0.067, 0.0730),
+            (0.024, 0.0722, 0.0685, 0.0748)]
+    phis = np.radians(np.linspace(62, 298, 22))
+    cv, cf = [], []
+    h0, a0, u0, d0 = rows[0]
+    for h, a, up, dn in rows:
+        for k, ph in enumerate(phis):
+            e = float(smooth(0.0, 0.22, min(k, len(phis) - 1 - k) / (len(phis) - 1)))   # uchlari tanaga kiradi
+            h_, a_, up_, dn_ = h0 + (h - h0) * e, a0 + (a - a0) * e, u0 + (up - u0) * e, d0 + (dn - d0) * e
+            cph = cos(ph)
+            cv.append(N0 + NECK_D * h_ + sd_ * sin(ph) * a_ + fr_ * cph * (up_ if cph > 0 else dn_))
+    nc = len(phis)
+    for i in range(len(rows) - 1):
+        for k in range(nc - 1):
+            cf.append((i * nc + k, i * nc + k + 1, (i + 1) * nc + k + 1, (i + 1) * nc + k))
+    cv = np.array(cv)
+    a_, b_, c_ = cv[cf[nc + nc // 2][0]], cv[cf[nc + nc // 2][1]], cv[cf[nc + nc // 2][2]]
+    if np.cross(b_ - a_, c_ - a_) @ (a_ - N0 - NECK_D * float((a_ - N0) @ NECK_D)) < 0:
+        cf = [tuple(reversed(f)) for f in cf]
+    BODY.add(cv, cf, 'suit', [chain_w(float((p - N0) @ NECK_D), ['chest', 'neck'], [(0.0, 0.02)]) for p in cv])
     # babochka
     fr = nrm(np.cross(np.cross(NECK_D, [0, 1, 0]), NECK_D))
     fr = nrm(np.array([0, 1, 0]) - np.dot([0, 1, 0], NECK_D) * NECK_D)
@@ -920,7 +944,11 @@ Z_SUBNASALE = -0.0165
 NOSTRIL = (0.0068, -0.0142)          # burun teshigi markazi (ax, z)
 
 
+MW = 1.13          # og'iz kengligi masshtabi (>1 — torroq)
+
+
 def lip_borders(ax):
+    ax = ax * MW
     """lablarning qizil hoshiya chegaralari (z): ustki — Kupidon kamoni bilan, pastki."""
     ub = -0.0293 + 0.0014 * np.exp(-((ax - 0.0055) / 0.0032) ** 2) - 0.0089 * np.clip(ax / 0.0245, 0, 1.3) ** 2.3
     lb = -0.0502 + 0.0094 * np.clip(ax / 0.0225, 0, 1.3) ** 2
@@ -952,6 +980,7 @@ def nose_disp(ax, z):
 
 def lips_disp(ax, z):
     ub, lb = lip_borders(ax)
+    ax = ax * MW
     zs = Z_SUBNASALE
     su = np.maximum(ub - Z_MOUTH, 0.0012)
     u = np.where(z <= ub, (z - Z_MOUTH) / su, 1 + (z - ub) / np.maximum(zs - ub, 0.004))
@@ -959,7 +988,7 @@ def lips_disp(ax, z):
     v = np.where(z >= lb, (Z_MOUTH - z) / sl, 1 + (lb - z) / 0.010)
     Hu = pchip(u, [0, 0.2, 0.5, 0.85, 1.0, 1.15, 1.5, 2.0, 2.4], [0.0040, 0.0058, 0.0065, 0.0062, 0.0058, 0.0049, 0.0036, 0.0014, 0.0])
     Hu = Hu + 0.0005 * np.exp(-((u - 1.0) / 0.09) ** 2)                      # hoshiya qirrasi
-    Hl = pchip(v, [0, 0.25, 0.55, 0.85, 1.0, 1.4, 1.8, 2.3, 2.9], [0.0040, 0.0061, 0.0068, 0.0060, 0.0050, 0.0016, -0.0006, 0.0, 0.0])
+    Hl = pchip(v, [0, 0.25, 0.55, 0.85, 1.0, 1.4, 1.8, 2.3, 2.9], [0.0040, 0.0061, 0.0068, 0.0060, 0.0050, 0.0022, 0.0006, 0.0004, 0.0])
     Hl = Hl + 0.0003 * np.exp(-((v - 1.0) / 0.10) ** 2)
     Wu = pchip(u, [0.0, 1.0, 1.6], [0.0250, 0.0262, 0.0300])
     Wl = pchip(v, [0.0, 1.0, 1.6], [0.0240, 0.0250, 0.0280])
@@ -972,20 +1001,23 @@ def lips_disp(ax, z):
     return d
 
 
+SOCKET = 0.0045      # ko'z chuquri (2-iteratsiyada 0.0060)
+
+
 def face_disp(x, z):
     """yuz relyefi (y bo'yicha siljish)."""
     ax = np.abs(x)
     d = np.zeros_like(x)
     d += nose_disp(ax, z)
     d -= 0.004 * gauss(x, z - 0.037, 0.010, 0.007)                      # burun ko'prigi chuquri
-    d += 0.0038 * gauss(ax - 0.031, z - 0.048, 0.020, 0.0075)           # qosh suyagi
-    d -= 0.0060 * gauss(ax - 0.032, z - 0.028, 0.016, 0.011)            # ko'z chuquri
+    d += 0.0031 * gauss(ax - 0.031, z - 0.048, 0.020, 0.0075)           # qosh suyagi
+    d -= SOCKET * gauss(ax - 0.032, z - 0.028, 0.016, 0.011)            # ko'z chuquri
     d += 0.0035 * gauss(x, z - 0.075, 0.035, 0.03)                      # peshona
     d += 0.0035 * gauss(ax - 0.047, z - 0.008, 0.016, 0.013)            # yonoq suyagi
     d -= 0.0012 * gauss(ax - 0.047, z + 0.032, 0.014, 0.014)            # yonoq chuquri
     d -= 0.0020 * gauss(ax - 0.0215, z + 0.021, 0.0045, 0.011) * smooth(-0.036, -0.026, z)   # nazolabial
     d += lips_disp(ax, z)
-    d += 0.0075 * np.exp(-(ax / 0.017) ** 2) * gauss(0, z + 0.071, 1, 0.0085)   # iyak
+    d += 0.0098 * np.exp(-(ax / 0.019) ** 4) * gauss(0, z + 0.0735, 1, 0.0090)   # iyak (oldinga chiqqan, to'rtburchakroq)
     d -= 0.0008 * gauss(x, z + 0.072, 0.0030, 0.006)                    # iyak chuqurchasi
     return d
 
@@ -999,6 +1031,13 @@ def head_point(th, z, features=True):
         sm = np.abs(np.sin(th))
         lat = -0.003 * gauss(np.abs(x) - 0.066, z - 0.050, 0.012, 0.016) * sm
         x = x + np.sign(x) * lat
+        # jag' burchagi va pastki qirrasi (gonion -> iyak)
+        zl = -0.074 - 0.16 * np.clip(y + 0.005, 0, None)
+        jw = 0.0042 * np.exp(-((z - zl) / 0.0075) ** 2) * smooth(-0.030, -0.006, y) * smooth(0.075, 0.040, y)
+        jw = jw + 0.0020 * gauss(y + 0.004, z + 0.070, 0.012, 0.010)
+        r_ = np.maximum(np.sqrt(x * x + y * y), 1e-6)
+        k_ = 1 + jw * smooth(0.25, 0.75, sm) / r_
+        x, y = x * k_, y * k_
     return x, y
 
 
@@ -1007,7 +1046,7 @@ def eye_center(sg):
     ths = np.linspace(0, 1.2, 600) * sg
     x, y = head_point(ths, np.full_like(ths, EYE_Z))
     k = np.argmin(np.abs(x - sg * EYE_X))
-    return np.array([sg * EYE_X, y[k] + 0.0002 - EYE_R, EYE_Z])
+    return np.array([sg * EYE_X, y[k] + 0.0002 - (0.0060 - SOCKET) - EYE_R, EYE_Z])   # chuqurlik o'zgarmaydi
 
 
 EYES = {'R': eye_center(1.0), 'L': eye_center(-1.0)}
@@ -1179,12 +1218,13 @@ EAR_PROF = {   # s bo'yicha (rho — markazdan nisbiy masofa, h — boshdan tash
 
 def build_ear(sg):
     """quloq: helix qirrasi, skafa, antiheliks, konxa, tragus, solincha. Qaytaradi verts, faces, rang."""
-    c = np.array([sg * 0.0712, -0.013, 0.015])
+    c = np.array([sg * 0.0712, -0.013, 0.0155])
     lat = np.array([sg, 0.0, 0.0])
     tilt = radians(16)
     ef = np.array([0.0, cos(tilt), -sin(tilt)])       # quloq tekisligida "oldinga" (yuz tomon)
     eu = np.array([0.0, sin(tilt), cos(tilt)])        # quloq tekisligida "yuqoriga"
-    NA = 26
+    NA = 22
+    SC = 0.90
     rho_h, h_h = (np.array(v) for v in EAR_PROF['helix'])
     rho_l, h_l = (np.array(v) for v in EAR_PROF['lobe'])
     rho_f, h_f = (np.array(v) for v in EAR_PROF['front'])
@@ -1199,9 +1239,12 @@ def build_ear(sg):
         rho = wh * rho_h + wl * rho_l + wf * rho_f
         h = wh * h_h + wl * h_l + wf * h_f
         stand = 1.0 - 0.25 * float(smooth(-0.2, 0.9, sa)) - 0.35 * float(smooth(0.0, 0.8, ca))  # orqa qirra ko'proq chiqadi
-        h = h * np.where(np.arange(NS) == 0, 1.0, stand)
-        ry = 0.0165 * (1 - 0.20 * float(smooth(0.0, -0.8, sa))) * (1 + 0.06 * float(smooth(0.2, 0.9, sa)))
-        rz = 0.0300 if sa >= 0 else 0.0285
+        h = h * np.where(np.arange(NS) == 0, 1.0, stand * 0.92)
+        ry = SC * 0.0165 * (1 - 0.20 * float(smooth(0.0, -0.8, sa))) * (1 + 0.16 * float(smooth(0.2, 0.9, sa)))
+        rz = SC * (0.0285 if sa >= 0 else 0.0285)
+        if sa > 0:   # ustki chet yumaloqroq (superellips)
+            q_ = (abs(ca) ** 2.6 + abs(sa) ** 2.6) ** (-1 / 2.6)
+            ry, rz = ry * (1 + 0.5 * (q_ - 1) * sa), rz * (1 + 0.5 * (q_ - 1) * sa)
         for j in range(NS):
             p = c + ef * (rho[j] * ry * ca - 0.0012 * wl) + eu * (rho[j] * rz * sa) + lat * h[j]
             verts.append(p)
@@ -1306,7 +1349,7 @@ def build_brows():
             u = i / (nu - 1)
             x = 0.0085 + 0.0530 * u
             zb = 0.0470 + 0.0042 * max(0.0, 1 - ((x - 0.033) / 0.028) ** 2) - 0.0030 * float(smooth(0.045, 0.062, x))
-            hh = 0.0062 - 0.0010 * u
+            hh = 0.0050 - 0.0010 * u
             for j in range(nv):
                 v = j / (nv - 1)
                 p, n = face_point(sg * x, zb + (v - 0.5) * 2 * hh)
@@ -1435,7 +1478,7 @@ def skin_colors(P):
     ax = np.abs(x)
     c = np.tile(SKIN_RGB, (len(P), 1))
     front = smooth(0.0, 0.05, y)
-    lipx = np.exp(-(ax / 0.0250) ** 6)
+    lipx = np.exp(-(ax * MW / 0.0250) ** 6)
     ztop, zbot = lip_borders(ax)
     m_lip = lipx * smooth(ztop + 0.0007, ztop - 0.0003, z) * smooth(zbot - 0.0008, zbot + 0.0004, z) * front
     blush = gauss(ax - 0.045, z + 0.004, 0.020, 0.018) * front
@@ -1446,14 +1489,14 @@ def skin_colors(P):
     c = c + np.array([0.085, -0.025, -0.015]) * blush[:, None]
     # qovoqlar sal pushti-qorong'i, peshona sarg'ishroq, past chastotali dog'lanish (teri "plastmassa" bo'lmasin)
     lids = (gauss(ax - 0.0315, z - 0.0335, 0.013, 0.006) + 0.7 * gauss(ax - 0.0315, z - 0.0225, 0.012, 0.004)) * front
-    c = c + np.array([0.025, -0.022, -0.016]) * lids[:, None]
+    c = c + np.array([0.010, -0.008, -0.006]) * lids[:, None]
     c = c + np.array([0.012, 0.012, 0.0]) * gauss(x, z - 0.080, 0.035, 0.025)[:, None]
     mott = (np.sin(x * 310 + 1.3) * np.sin(z * 270 + 2.1) + 0.6 * np.sin(y * 420 + z * 190 + 0.7)
             + 0.4 * np.sin(x * 830 - z * 610 + 2.9)) / 2.0
     c = c * (1 + 0.035 * mott[:, None]) + np.array([0.018, -0.006, -0.006]) * np.clip(mott, 0, 1)[:, None]
     c = c * (1 - 0.07 * socket[:, None]) + np.array([0.52, 0.34, 0.30]) * 0.07 * socket[:, None]
     c = c * (1 - m_lip[:, None]) + np.array([0.50, 0.235, 0.215]) * m_lip[:, None]
-    mline = np.exp(-((z - Z_MOUTH) / 0.0008) ** 2) * np.exp(-(ax / 0.0240) ** 6) * front
+    mline = np.exp(-((z - Z_MOUTH) / 0.0008) ** 2) * np.exp(-(ax * MW / 0.0240) ** 6) * front
     c = c * (1 - 0.62 * mline[:, None])
     # burun uchi/qanotlari sal qizilroq, teshiklar qorong'i
     nose_r = gauss(ax, z + 0.004, 0.010, 0.008) + 0.6 * gauss(ax - 0.013, z + 0.0105, 0.006, 0.005)
@@ -1489,7 +1532,7 @@ def expr_shapes(Vb, idx):
     out['brow_down'] = mk(-np.sign(x) * 0.0022 * inner, 0.0012 * inner, -0.0030 * brow - 0.0010 * inner)
     # og'iz
     mouth = np.exp(-(ax / 0.030) ** 4) * gauss(0, z - Z_MOUTH, 1, 0.012)
-    corner = gauss(ax - 0.025, z - Z_MOUTH, 0.010, 0.009)
+    corner = gauss(ax - 0.025 / MW, z - Z_MOUTH, 0.010, 0.009)
     cheek = gauss(ax - 0.038, z + 0.012, 0.014, 0.014)
     out['mouth_smile'] = mk(np.sign(x) * (0.0032 * corner + 0.0008 * cheek),
                             -0.0022 * corner + 0.0018 * cheek,

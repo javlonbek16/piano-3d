@@ -23,6 +23,7 @@ VIEWS = {   # nom: (kamera, nishon, linza mm)
     'hands': ((CX + 0.62, -0.02, 0.34), (CX - 0.02, -0.20, 0.03), 40),
     'hand-close': ((CX + 0.38, -0.05, 0.16), (CX + 0.14, -0.20, 0.03), 50),
     'nails': ((CX + 0.22, 0.02, 0.20), (CX + 0.16, -0.17, 0.01), 70),
+    'collar': ((CX + 0.30, -0.95, 0.62), (CX + 0.0, -0.62, 0.42), 55),
     'elbow': ((CX + 0.75, -0.25, 0.35), (CX + 0.24, -0.50, 0.10), 45),
     'tips-front': ((CX + 0.20, 0.12, 0.03), (CX + 0.17, -0.19, 0.0), 80),
     'ear': ((CX + 0.45, -0.35, 0.50), (CX + 0.06, -0.55, 0.46), 70),
@@ -93,6 +94,18 @@ if 'novcol' in opts:   # tashxis: faqat geometriya/normal (vertex rangsiz)
             for l in list(bs.inputs['Base Color'].links):
                 m.node_tree.links.remove(l)
             bs.inputs['Base Color'].default_value = (0.62, 0.375, 0.27, 1)
+for m in bpy.data.materials:   # qosh kartasi (BLEND) to'liq soya tashlamasin — GLB importi buni yo'qotadi
+    if m.name.startswith('pianist_brow'):
+        if 'nobrow' in opts:   # tashxis: qoshsiz
+            bs_ = next((n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+            for l in list(bs_.inputs['Alpha'].links):
+                m.node_tree.links.remove(l)
+            bs_.inputs['Alpha'].default_value = 0.0
+        for attr, val in (('use_transparent_shadow', True), ('shadow_method', 'HASHED')):
+            try:
+                setattr(m, attr, val)
+            except Exception:
+                pass
 heads = [o for o in scene.objects if o.type == 'MESH' and o.data.shape_keys]
 for o in heads:
     for kb in o.data.shape_keys.key_blocks:
@@ -149,6 +162,7 @@ area('key', (1.2, 0.8, 2.6), (CX, -0.5, 0.3), 2.5, 380, (1.0, 0.95, 0.88))
 area('fill', (-1.8, -1.6, 1.6), (CX, -0.5, 0.2), 3.0, 220, (0.9, 0.93, 1.0))
 area('top', (0.8, 1.2, 3.5), (0, 1.0, 0), 4.0, 300)
 area('rim', (-0.6, -2.6, 2.2), (CX, -0.6, 0.4), 2.0, 260, (0.85, 0.9, 1.0))
+area('face_fill', (CX + 0.18, -0.08, 0.30), (CX, -0.47, 0.47), 0.6, 3.0, (1.0, 0.96, 0.92))   # royal va yuz orasida, tokcha to'smaydi   # yumshoq old fill (yuz ko'z kosasi soyasi)
 
 for eng in ('BLENDER_EEVEE', 'BLENDER_EEVEE_NEXT'):
     try:
