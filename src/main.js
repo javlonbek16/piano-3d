@@ -74,11 +74,13 @@ async function main() {
   }
 
   const piano = await loadPiano();
-  const { renderer, scene, camera, controls } = createScene(document.getElementById('app'), {
+  const view = createScene(document.getElementById('app'), {
     floorY: piano.floorY,
     cameraLimits: piano.cameraLimits,
   });
+  const { renderer, scene, camera, controls } = view;
   scene.add(piano.object3D);
+  view.addContactShadow(piano.object3D, { scale: 1.15, opacity: 0.55 });
 
   const animator = new KeyAnimator(piano);
   animator.setSong(song);
@@ -107,6 +109,7 @@ async function main() {
     p.load()
       .then(() => {
         scene.add(p.object3D);
+        view.addContactShadow(p.object3D, { scale: 1.1, opacity: 0.5 });
         if (!cameraTouched && !fpp.active) {
           camera.position.set(1.05, 0.85, 0.85);
           controls.update();
@@ -240,11 +243,12 @@ async function main() {
     if (fpp.active) fpp.update(dt); // OrbitControls.update kamerani target'ga burib yuboradi — FPP'da chaqirilmaydi
     else controls.update();
     ui.update();
-    renderer.render(scene, camera);
+    view.render(); // post (bloom/GTAO) yoki to'g'ridan-to'g'ri — sifat darajasiga qarab
   });
 
   if (import.meta.env.DEV || import.meta.env.MODE === 'qa') {
     // QA avtomatik tekshiruvi uchun (dev rejim yoki `npm run build:qa`; oddiy prod build'da bu blok yo'q)
+    window.__view = view; // fx: sifat darajasi, FPS
     window.__piano = {
       get song() {
         return player.song;
