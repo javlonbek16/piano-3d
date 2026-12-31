@@ -9,8 +9,8 @@ html, body { margin: 0; height: 100%; background: #1b1c20; color: #eee; font: 14
 #controls .status { opacity: 0.7; }
 #controls .song { display: inline-flex; max-width: 260px; padding: 6px 10px; font: inherit; color: #eee; background: #2a2b31; border: 1px solid #44464f; border-radius: 8px; cursor: pointer; white-space: nowrap; }
 #controls .song-title { overflow: hidden; text-overflow: ellipsis; margin-right: 4px; }
-#controls .next, #controls .shuffle, #controls .autonext { padding: 6px 10px; font: inherit; color: #eee; background: #2a2b31; border: 1px solid #44464f; border-radius: 8px; cursor: pointer; white-space: nowrap; }
-#controls .autonext[aria-pressed='true'] { color: #111; background: #f2d27a; border-color: #f2d27a; }
+#controls .next, #controls .shuffle, #controls .autonext, #controls .reverb { padding: 6px 10px; font: inherit; color: #eee; background: #2a2b31; border: 1px solid #44464f; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+#controls .autonext[aria-pressed='true'], #controls .reverb[aria-pressed='true'] { color: #111; background: #f2d27a; border-color: #f2d27a; }
 .drop-overlay { position: fixed; inset: 12px; z-index: 10; display: flex; align-items: center; justify-content: center; pointer-events: none;
   font-size: 20px; color: #f2d27a; background: rgba(20, 20, 24, 0.55); border: 2px dashed #f2d27a; border-radius: 16px; }
 .drop-overlay[hidden] { display: none; }

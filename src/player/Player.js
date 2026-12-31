@@ -10,9 +10,11 @@ import {
   SCHEDULER_INTERVAL_MS,
   SCHEDULER_MAX_NOTE_ONS,
   VISUAL_OFFSET_MS,
+  AUDIO_FX,
 } from '../config.js';
 import { createSchedulerTimer } from './schedulerTimer.js';
 import { pedalValueAt } from '../midi/loadSong.js';
+import { humanizeNotes } from './humanize.js';
 
 // Hodisalar tartibi bir vaqtda: pedal → note-off → note-on
 const ORDER = { pedal: 0, off: 1, on: 2 };
@@ -22,12 +24,15 @@ const LATE_EPS_S = 0.005; // shundan ko'p kechikib rejalangan hodisa "kech" sana
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 
 export class Player extends EventTarget {
-  constructor(song) {
+  /** @param opts.humanize — AUDIO_FX.humanize ko'rinishidagi sozlama (testlarda { enabled: false }) */
+  constructor(song, { humanize = AUDIO_FX.humanize } = {}) {
     super();
+    this.humanize = humanize;
     this.engine = null;
     this.playing = false;
     this.rate = 1; // tempo: 1 = 100 %
     this.volume = 1; // 0..1
+    this.reverb = AUDIO_FX.reverb.enabled; // zal reverbi (UI tugmasi)
     this.offset = 0; // pauzadagi qo'shiq vaqti
     this.fromTime = 0; // oxirgi play()/seek boshlangan qo'shiq vaqti (undan oldingi notalar chalinmaydi)
     this.segs = [];
@@ -44,7 +49,8 @@ export class Player extends EventTarget {
     if (this.playing) this._stopAudio();
     this.song = song;
     const ev = [];
-    for (const n of song.notes) {
+    // Humanize faqat ovozga: vizual (pianinochi, klavishlar) asl Song vaqtida qoladi — farq ≤10 ms, ko'zga sezilmaydi
+    for (const n of humanizeNotes(song, this.humanize)) {
       ev.push({ type: 'on', time: n.time, end: n.time + n.dur, midi: n.midi, vel: n.vel });
       ev.push({ type: 'off', time: n.time + n.dur, midi: n.midi });
     }
@@ -97,6 +103,7 @@ export class Player extends EventTarget {
       }
       await this.engine.load();
       this.engine.setVolume(this.volume);
+      this.engine.setReverb?.(this.reverb);
       this._begin();
     } finally {
       this._starting = false;
@@ -183,6 +190,13 @@ export class Player extends EventTarget {
     this.volume = clamp(Number(v), 0, 1);
     if (Number.isNaN(this.volume)) this.volume = 1;
     this.engine?.setVolume(this.volume);
+    this._emit();
+  }
+
+  /** Zal reverbi yoqish/o'chirish (engine hali yo'q bo'lsa play'da qo'llanadi) */
+  setReverb(on) {
+    this.reverb = !!on;
+    this.engine?.setReverb?.(this.reverb);
     this._emit();
   }
 

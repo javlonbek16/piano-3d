@@ -4,6 +4,7 @@ import { RATE_MIN, RATE_MAX } from '../player/Player.js';
 import { createLicensesButton } from './licenses.js';
 import { createLibraryPanel } from './library.js';
 import { findSong, DROPPED_ID } from '../songs/library.js';
+import { AUDIO_FX } from '../config.js';
 
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -14,6 +15,15 @@ const AUTO_NEXT_KEY = 'piano3d.autoNext';
 const readAutoNext = () => {
   try {
     return localStorage.getItem(AUTO_NEXT_KEY) !== '0';
+  } catch {
+    return true;
+  }
+};
+const REVERB_KEY = 'piano3d.reverb';
+// Zal reverbi: kalit yo'q — yoqiq; '0' / '1' — foydalanuvchi tanlovi
+const readReverb = () => {
+  try {
+    return localStorage.getItem(REVERB_KEY) !== '0';
   } catch {
     return true;
   }
@@ -36,6 +46,7 @@ export function createControls(root, player, { songs = [], currentId, onSelect, 
     <button type="button" class="next" title="Keyingi kuy">⏭ Keyingi</button>
     <button type="button" class="shuffle" title="Tasodifiy kuy">🔀 Tasodifiy</button>
     <button type="button" class="autonext" title="Kuy tugagach keyingisi o'zi boshlanadi">Avto-keyingi</button>
+    <button type="button" class="reverb" title="Zal reverbi (konsert zali akustikasi)">Zal</button>
     <button type="button" class="play" aria-label="Play">▶ Play</button>
     <input type="range" class="seek" aria-label="Kuy joyi" min="0" max="0" step="0.1" value="0" />
     <span class="time">0:00 / 0:00</span>
@@ -46,6 +57,7 @@ export function createControls(root, player, { songs = [], currentId, onSelect, 
   const songBtn = root.querySelector('.song');
   const songTitle = root.querySelector('.song-title');
   const autoBtn = root.querySelector('.autonext');
+  const revBtn = root.querySelector('.reverb');
   const btn = root.querySelector('.play');
   const time = root.querySelector('.time');
   const status = root.querySelector('.status');
@@ -81,6 +93,18 @@ export function createControls(root, player, { songs = [], currentId, onSelect, 
     songBtn.setAttribute('aria-label', `Kuy tanlash: ${text}`);
   };
   const renderAuto = () => autoBtn.setAttribute('aria-pressed', String(autoNext));
+  if (player.reverb !== undefined) player.setReverb(player.reverb && readReverb());
+  const renderReverb = () => revBtn.setAttribute('aria-pressed', String(!!player.reverb));
+  revBtn.hidden = player.reverb === undefined || !AUDIO_FX.reverb.enabled;
+  revBtn.addEventListener('click', () => {
+    revBtn.blur();
+    player.setReverb(!player.reverb);
+    try {
+      localStorage.setItem(REVERB_KEY, player.reverb ? '1' : '0');
+    } catch {
+      // saqlanmasa ham sessiya ichida ishlaydi
+    }
+  });
   songBtn.addEventListener('click', () => panel.open({ currentId: selectedId, droppedName, returnFocus: songBtn }));
   // blur: keyingi Space (pedal) / Enter tugmani qayta bosmasin — fppView tugmasidagi kabi
   root.querySelector('.next').addEventListener('click', (e) => {
@@ -107,6 +131,7 @@ export function createControls(root, player, { songs = [], currentId, onSelect, 
     tempoOut.textContent = `${Math.round(player.rate * 100)} %`;
     vol.value = String(Math.round(player.volume * 100));
     volOut.textContent = `${Math.round(player.volume * 100)} %`;
+    renderReverb();
     btn.textContent = player.playing ? '❚❚ Pause' : '▶ Play';
     btn.setAttribute('aria-label', player.playing ? 'Pause' : 'Play');
   };

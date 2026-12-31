@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { Player } from '../src/player/Player.js';
 import { SCHEDULER_MAX_NOTE_ONS, SCHEDULE_AHEAD_MAX_S, SCHEDULE_AHEAD_DECAY } from '../src/config.js';
 
+// Vaqt/velocity aniq tekshiriladi — humanize o'chiq (u alohida test/audioModel.test.js da)
+const NO_HUMANIZE = { humanize: { enabled: false } };
+
 // Soxta AudioEngine: soat qo'lda boshqariladi, noteOn chaqiruvlari yoziladi
 function fakeEngine() {
   return {
@@ -31,7 +34,7 @@ const song = {
 };
 
 test('pauza offset audio soatidan olinadi: latency oralig`idagi nota resume`da qayta chalinmaydi', async () => {
-  const p = new Player(song);
+  const p = new Player(song, NO_HUMANIZE);
   const e = (p.engine = fakeEngine());
   await p.play(); // startCtxTime = 10.12
   e.context.currentTime = 11.12; // audio t = 1.0, vizual t = 0.95
@@ -49,7 +52,7 @@ test('pauza offset audio soatidan olinadi: latency oralig`idagi nota resume`da q
 });
 
 test('setSong chalish vaqtida: eski kuy darhol to`xtaydi, vaqt 0:00, keyingi play yangi kuydan', async () => {
-  const p = new Player(song);
+  const p = new Player(song, NO_HUMANIZE);
   const e = (p.engine = fakeEngine());
   let offs = 0;
   e.allOff = () => offs++;
@@ -77,7 +80,7 @@ test('setSong chalish vaqtida: eski kuy darhol to`xtaydi, vaqt 0:00, keyingi pla
 // Muvaffaqiyatsiz test ham setInterval'ni osiltirib qoldirmasin
 const made = [];
 const mk = (sng) => {
-  const p = new Player(sng);
+  const p = new Player(sng, NO_HUMANIZE);
   made.push(p);
   return p;
 };

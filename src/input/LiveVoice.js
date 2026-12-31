@@ -49,12 +49,14 @@ export class LiveVoice {
 
   setSustain(down) {
     this.sustain = down;
+    this.player.engine?.setLiveSustain?.(down); // simpatik rezonans
     if (down) return;
     for (const midi of [...this.sounding]) if (!this.held.has(midi)) this._release(midi);
   }
 
   allOff() {
     this.held.clear();
+    if (this.sustain) this.player.engine?.setLiveSustain?.(false);
     this.sustain = false;
     for (const midi of [...this.sounding]) this._release(midi);
   }
@@ -77,6 +79,7 @@ export class LiveVoice {
     if (!this.player.engine && isReady(engine)) {
       this.player.engine = engine;
       engine.setVolume(this.player.volume ?? 1);
+      engine.setReverb?.(this.player.reverb ?? true);
     }
     await this._waitReady(this.player.engine);
     const inst = this._instrument();

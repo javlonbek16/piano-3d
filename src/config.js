@@ -34,3 +34,32 @@ export const MIDI_MAX_NOTES = 100_000;
 // Kuy davomiyligi chegarasi (review 30.12): buzilgan/maxsus MIDI (PPQ=1, tempo 0xFFFFFF) milliardlab soniya bersa
 // reaksiya to'ri (10 Hz) cheksiz xotira oladi — oshsa SongError('long'), joriy kuy saqlanadi
 export const SONG_MAX_SECONDS = 2 * 3600;
+
+// ── Ovoz realizmi (31.12). Har bandni enabled:false bilan o'chirish mumkin. ──
+// Velocity qatlamlari: har biri { baseUrl, maxVel (0..1, shu velocity'gacha), urls? (yo'q bo'lsa SAMPLE_URLS) }.
+// Ro'yxat maxVel bo'yicha o'sib boradi; birinchi yuklanadigani — PRIMARY (o'rta), qolganlari fonda (lazy).
+// Fayllari yo'q qatlam e'tiborsiz qoldiriladi (bitta warning). Hozir faqat bitta qatlam (Tone.js minimal to'plami).
+// Ko'p qatlamli Salamander qo'yilsa (public/samples/salamander-vN/) — shu yerga qo'shiladi, masalan:
+//   { baseUrl: '/samples/salamander-v4/', maxVel: 0.3 }, { baseUrl: '/samples/salamander-v8/', maxVel: 0.55 }, …
+export const SAMPLE_LAYERS = [{ baseUrl: SAMPLE_BASE_URL, maxVel: 1 }];
+export const SAMPLE_PRIMARY_LAYER = 0;
+
+export const AUDIO_FX = {
+  // 1) Velocity → tembr: lowpass cutoff = lerp_log(minHz, maxHz, vel^curve) · 2^((midi−60)/registerOct), gain = vel^gainCurve
+  velocityTimbre: { enabled: true, minHz: 1100, maxHz: 17000, curve: 1.15, registerOct: 40, q: 0.6, gainCurve: 1.5, minGain: 0.02 },
+  // 2) Zal reverbi: protsedural IR (ConvolverNode), equal-power aralashma; UI'da yoqish/o'chirish
+  reverb: { enabled: true, decay: 2.2, wet: 0.18, preDelay: 0.018, damping: 0.6 },
+  // 3) Demper: qo'yib yuborilganda so'nish vaqti (−60 dB) registr bo'yicha: bass bassS, yuqori trebleS;
+  //    noDamperFrom (E6=88) va yuqorisida demper yo'q — tabiiy so'nish. disabled — hammasiga releaseS
+  damper: { enabled: true, bassS: 1.1, trebleS: 0.22, noDamperFrom: 88, releaseS: 1, retriggerS: 0.04 },
+  // 3b) Simpatik rezonans: sustain pedal bosilganda torlar rezonansi (yengil, protsedural IR)
+  sympathetic: { enabled: true, gain: 0.07, decay: 2.2 },
+  // 4) Stereo: pianinochi nuqtai nazaridan bass chapda, yuqori o'ngda; width 0..1
+  stereo: { enabled: true, width: 0.45 },
+  // 5) Humanize: velocity tekis fayllarda (oraliq < flatVelRange) ±timingMs va ±velocity/127; deterministik
+  humanize: { enabled: true, timingMs: 8, velocity: 8, flatVelRange: 0.04 },
+  // 6) Master: yumshoq kompressor + limiter (ko'p notali akkordda ham clipping yo'q)
+  master: { enabled: true, preGainDb: -6, compThreshold: -20, compRatio: 2.5, limitThreshold: -3 },
+  // Bir vaqtda ovozlar chegarasi (eng eskisi tez so'ndiriladi)
+  maxVoices: 96,
+};
